@@ -76,6 +76,8 @@
   .viewTabs button.on { background: #0E7490; color: #fff; }
   button.danger { background: linear-gradient(135deg, #b3261e, #8f1d17); box-shadow: 0 4px 14px rgba(179,38,30,.35); font-size: 18px; min-height: 54px; }
   .hhead input[type=checkbox] { width: 26px; height: 26px; min-height: 26px; flex: none; margin: 0; accent-color: #0E7490; }
+  .hhead .editMini { flex: none; font-size: 13px; font-weight: 700; color: #0E7490; background: #e8f4f8; border: none; border-radius: 20px; padding: 6px 14px; min-height: 34px; cursor: pointer; }
+  .hhead .editMini:active { background: #d0eaf0; }
   .editOther { display: none; background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   .hdet input, .hdet select { min-height: 46px; font-size: 16px; padding: 9px 12px; }
   #sumData, #sumPin { display: none; }
@@ -290,7 +292,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 13</span>
+  <span id='verLabel'>גרסה 14</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -671,6 +673,15 @@ function renderHauls(){
       buildEditForm(r, det);
     });
     det.appendChild(editBtn);
+    var editMini = document.createElement('button');
+    editMini.type = 'button';
+    editMini.className = 'editMini';
+    editMini.textContent = '✏️ עריכה';
+    editMini.addEventListener('click', function(e){
+      e.stopPropagation();
+      buildEditForm(r, det);
+    });
+    head.appendChild(editMini);
     head.addEventListener('click', function(){
       det.style.display = (det.style.display === 'none') ? 'block' : 'none';
     });
@@ -1017,7 +1028,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '13';
+var APP_VERSION = '14';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
