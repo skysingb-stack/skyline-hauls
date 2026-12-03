@@ -232,7 +232,15 @@
       <div><b id='tWeek'>0</b><span>השבוע</span></div>
       <div><b id='tMonth'>0</b><span>החודש</span></div>
     </div>
-    <button id='shareDay' type='button'>שיתוף סיכום יומי</button>
+    <button id='shareDay' type='button'>📤 שיתוף סיכום יומי</button>
+    <div class='row2'>
+      <div>
+        <button id='shareWeek' class='ghost' type='button'>📤 שיתוף שבועי</button>
+      </div>
+      <div>
+        <button id='shareMonth' class='ghost' type='button'>📤 שיתוף חודשי</button>
+      </div>
+    </div>
     <button id='refreshSum' class='ghost' type='button'>רענון</button>
     <div id='sumMsg' class='hint'></div>
     <h2>סיכום יומי</h2>
@@ -501,29 +509,122 @@ function dailyLines(){
   return { lines: lines, dateStr: dateStr, counts: b };
 }
 
+function shareBlob(blob, fileName, title, lines){
+  el('sumMsg').textContent = '';
+  var file = new File([blob], fileName + '.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: title }).catch(function(){});
+  } else if (navigator.share) {
+    navigator.share({ text: lines.join('\n') }).catch(function(){});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lines.join('\n')).then(function(){
+      el('sumMsg').textContent = 'הסיכום הועתק — אפשר להדביק בוואטסאפ.';
+    });
+  } else {
+    el('sumMsg').textContent = 'השיתוף לא נתמך במכשיר הזה.';
+  }
+}
+
 el('shareDay').addEventListener('click', function(){
   if (!sumData) { return; }
   var info = dailyLines();
   el('sumMsg').textContent = 'מכין לשיתוף...';
   makeDailyImage(info, function(blob){
-    el('sumMsg').textContent = '';
-    var file = new File([blob], 'סיכום-יומי-' + sumData.today + '.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'סיכום יומי ' + info.dateStr }).catch(function(){});
-    } else if (navigator.share) {
-      navigator.share({ text: info.lines.join('\n') }).catch(function(){});
-    } else {
-      var txt = info.lines.join('\n');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(function(){
-          el('sumMsg').textContent = 'הסיכום הועתק — אפשר להדביק בוואטסאפ.';
-        });
-      } else {
-        el('sumMsg').textContent = 'השיתוף לא נתמך במכשיר הזה.';
-      }
-    }
+    shareBlob(blob, 'סיכום-יומי-' + sumData.today, 'סיכום יומי ' + info.dateStr, info.lines);
   });
 });
+
+/* ---------- weekly / monthly share ---------- */
+function weekStartKey(){
+  var d = new Date();
+  var ws = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  ws.setDate(ws.getDate() - ws.getDay());
+  return ws.getFullYear() + '-' + String(ws.getMonth() + 1).padStart(2, '0') + '-' + String(ws.getDate()).padStart(2, '0');
+}
+
+function periodInfo(kind){
+  if (kind === 'week') {
+    return { rows: sumData.weekly || [], title: 'סיכום שבועי (א׳-שבת)', col1: 'תחילת שבוע', file: 'סיכום-שבועי-' + weekStartKey() };
+  }
+  return { rows: sumData.monthly || [], title: 'סיכום חודשי', col1: 'חודש', file: 'סיכום-חודשי-' + sumData.today.substring(0, 7) };
+}
+
+function periodLines(info){
+  var lines = [];
+  lines.push('סקיי ליין הובלות — ' + info.title);
+  var tot = 0, ord = 0, done = 0, oth = 0;
+  info.rows.forEach(function(r){ tot += r.total; ord += r.ordered; done += r.done; oth += r.other; });
+  lines.push('סה״כ: ' + tot + ' | הוזמן: ' + ord + ' | הושלם: ' + done + (oth ? ' | אחר: ' + oth : ''));
+  info.rows.forEach(function(r){
+    lines.push('• ' + r.label + ': ' + r.total + ' (הוזמן ' + r.ordered + ', הושלם ' + r.done + (r.other ? ', אחר ' + r.other : '') + ')');
+  });
+  return lines;
+}
+
+function sharePeriod(kind){
+  return function(){
+    if (!sumData) { return; }
+    var info = periodInfo(kind);
+    el('sumMsg').textContent = 'מכין לשיתוף...';
+    makeTableImage(info, function(blob){
+      shareBlob(blob, info.file, info.title, periodLines(info));
+    });
+  };
+}
+el('shareWeek').addEventListener('click', sharePeriod('week'));
+el('shareMonth').addEventListener('click', sharePeriod('month'));
+
+function makeTableImage(info, cb){
+  var rows = info.rows;
+  var W = 900;
+  var rowH = 54;
+  var H = 320 + Math.max(1, rows.length) * rowH + 50;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var x = c.getContext('2d');
+  x.fillStyle = '#f4f5f7'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#0E7490'; x.fillRect(0, 0, W, 110);
+  x.fillStyle = '#fff';
+  x.direction = 'rtl'; x.textAlign = 'right';
+  x.font = '700 40px Arial';
+  x.fillText('סקיי ליין הובלות', W - 30, 50);
+  x.font = '600 30px Arial';
+  x.fillText(info.title, W - 30, 92);
+  var tot = 0, ord = 0, done = 0, oth = 0;
+  rows.forEach(function(r){ tot += r.total; ord += r.ordered; done += r.done; oth += r.other; });
+  var y = 170;
+  x.font = '700 32px Arial'; x.fillStyle = '#222';
+  x.fillText('סה״כ: ' + tot + '    הוזמן: ' + ord + '    הושלם: ' + done + (oth ? '    אחר: ' + oth : ''), W - 30, y);
+  y += 50;
+  x.strokeStyle = '#ddd'; x.beginPath(); x.moveTo(30, y); x.lineTo(W - 30, y); x.stroke();
+  y += 40;
+  if (!rows.length) {
+    x.font = '400 28px Arial'; x.fillStyle = '#555';
+    x.fillText('אין נתונים עדיין.', W - 30, y + 20);
+  } else {
+    var cols = [W - 40, W - 320, W - 470, W - 620, W - 770];
+    var heads = [info.col1, 'סה״כ', 'הוזמן', 'הושלם', 'אחר'];
+    x.font = '700 25px Arial'; x.fillStyle = '#0E7490';
+    heads.forEach(function(h, i){
+      x.textAlign = (i === 0) ? 'right' : 'center';
+      x.fillText(h, cols[i], y);
+    });
+    y += 16;
+    rows.forEach(function(r){
+      y += rowH;
+      x.font = '400 26px Arial'; x.fillStyle = '#222';
+      var vals = [String(r.label), String(r.total), String(r.ordered), String(r.done), String(r.other)];
+      vals.forEach(function(v, i){
+        x.textAlign = (i === 0) ? 'right' : 'center';
+        x.fillText(v, cols[i], y);
+      });
+      x.strokeStyle = '#eee'; x.beginPath(); x.moveTo(30, y + 16); x.lineTo(W - 30, y + 16); x.stroke();
+    });
+  }
+  x.font = '400 22px Arial'; x.fillStyle = '#999'; x.textAlign = 'left';
+  x.fillText('סקיי ליין הובלות • ' + sumData.generated, 30, H - 20);
+  c.toBlob(cb, 'image/png');
+}
 
 function makeDailyImage(info, cb){
   var rows = (sumData.todayRows || []);
