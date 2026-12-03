@@ -78,6 +78,9 @@
   .hhead input[type=checkbox] { width: 26px; height: 26px; min-height: 26px; flex: none; margin: 0; accent-color: #0E7490; }
   .hhead .editMini { flex: none; font-size: 13px; font-weight: 700; color: #0E7490; background: #e8f4f8; border: none; border-radius: 20px; padding: 6px 14px; min-height: 34px; cursor: pointer; }
   .hhead .editMini:active { background: #d0eaf0; }
+  .hhead .delMini { flex: none; font-size: 13px; font-weight: 700; color: #b3261e; background: #fbe9e7; border: none; border-radius: 20px; padding: 6px 14px; min-height: 34px; cursor: pointer; }
+  .hhead .delMini.armed { background: #b3261e; color: #fff; }
+  .hhead > span:not(.st) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .editOther { display: none; background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   .hdet input, .hdet select { min-height: 46px; font-size: 16px; padding: 9px 12px; }
   #sumData, #sumPin { display: none; }
@@ -292,7 +295,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 14</span>
+  <span id='verLabel'>גרסה 15</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -557,14 +560,13 @@ function viewRows(){
 function updateDelBtn(){
   var n = Object.keys(selected).length;
   var b = el('delBtn');
+  delete b.dataset.armed;
   b.style.display = n ? 'block' : 'none';
   b.textContent = '🗑 מחיקת ' + n + ' הובלות';
 }
 
-el('delBtn').addEventListener('click', function(){
-  var nums = Object.keys(selected).map(Number);
+function doDelete(nums){
   if (!nums.length || !sumData) { return; }
-  if (!confirm('למחוק ' + nums.length + ' הובלות?\nההובלות יועברו ללשונית נסתרת "נמחקו" ואפשר יהיה לשחזר אותן.')) { return; }
   el('sumMsg').textContent = 'מוחק...';
   fetch(ENDPOINT, {
     method: 'POST',
@@ -585,6 +587,22 @@ el('delBtn').addEventListener('click', function(){
   }).catch(function(err){
     el('sumMsg').textContent = 'שגיאת רשת: ' + err.message;
   });
+}
+
+var delArmTimer = null;
+el('delBtn').addEventListener('click', function(){
+  var nums = Object.keys(selected).map(Number);
+  if (!nums.length || !sumData) { return; }
+  var b = el('delBtn');
+  if (!b.dataset.armed) {
+    b.dataset.armed = '1';
+    b.textContent = 'לחץ שוב לאישור מחיקת ' + nums.length + ' הובלות';
+    delArmTimer = setTimeout(function(){ delete b.dataset.armed; updateDelBtn(); }, 4000);
+    return;
+  }
+  clearTimeout(delArmTimer);
+  delete b.dataset.armed;
+  doDelete(nums);
 });
 
 function renderHauls(){
@@ -682,6 +700,26 @@ function renderHauls(){
       buildEditForm(r, det);
     });
     head.appendChild(editMini);
+    var delMini = document.createElement('button');
+    delMini.type = 'button';
+    delMini.className = 'delMini';
+    delMini.textContent = '🗑 מחיקה';
+    var armTimer = null;
+    delMini.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (delMini.className.indexOf('armed') === -1) {
+        delMini.className = 'delMini armed';
+        delMini.textContent = 'אישור מחיקה?';
+        armTimer = setTimeout(function(){
+          delMini.className = 'delMini';
+          delMini.textContent = '🗑 מחיקה';
+        }, 4000);
+        return;
+      }
+      clearTimeout(armTimer);
+      doDelete([r.rowNum]);
+    });
+    head.appendChild(delMini);
     head.addEventListener('click', function(){
       det.style.display = (det.style.display === 'none') ? 'block' : 'none';
     });
@@ -1028,7 +1066,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '14';
+var APP_VERSION = '15';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
