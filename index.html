@@ -76,9 +76,9 @@
   .viewTabs button.on { background: #0E7490; color: #fff; }
   button.danger { background: linear-gradient(135deg, #b3261e, #8f1d17); box-shadow: 0 4px 14px rgba(179,38,30,.35); font-size: 18px; min-height: 54px; }
   .hhead input[type=checkbox] { width: 26px; height: 26px; min-height: 26px; flex: none; margin: 0; accent-color: #0E7490; }
-  .hhead .editMini { flex: none; font-size: 13px; font-weight: 700; color: #0E7490; background: #e8f4f8; border: none; border-radius: 20px; padding: 6px 14px; min-height: 34px; cursor: pointer; }
+  .hhead .editMini { flex: none; width: auto; margin-top: 0; font-size: 13px; font-weight: 700; color: #0E7490; background: #e8f4f8; border: none; border-radius: 20px; padding: 6px 14px; min-height: 34px; cursor: pointer; box-shadow: none; }
   .hhead .editMini:active { background: #d0eaf0; }
-  .hhead .delMini { flex: none; font-size: 13px; font-weight: 700; color: #b3261e; background: #fbe9e7; border: none; border-radius: 20px; padding: 6px 14px; min-height: 34px; cursor: pointer; }
+  .hhead .delMini { flex: none; width: auto; margin-top: 0; font-size: 13px; font-weight: 700; color: #b3261e; background: #fbe9e7; border: none; border-radius: 20px; padding: 6px 14px; min-height: 34px; cursor: pointer; box-shadow: none; }
   .hhead .delMini.armed { background: #b3261e; color: #fff; }
   .hhead > span:not(.st) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .editOther { display: none; background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
@@ -295,7 +295,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 15</span>
+  <span id='verLabel'>גרסה 16</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -1066,7 +1066,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '15';
+var APP_VERSION = '16';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
