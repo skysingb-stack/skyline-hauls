@@ -295,7 +295,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 16</span>
+  <span id='verLabel'>גרסה 17</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -596,7 +596,7 @@ el('delBtn').addEventListener('click', function(){
   var b = el('delBtn');
   if (!b.dataset.armed) {
     b.dataset.armed = '1';
-    b.textContent = 'לחץ שוב לאישור מחיקת ' + nums.length + ' הובלות';
+    b.textContent = 'לחץ שוב לאישור מחיקת ' + nums.length + ' הובלות לצמיתות';
     delArmTimer = setTimeout(function(){ delete b.dataset.armed; updateDelBtn(); }, 4000);
     return;
   }
@@ -709,7 +709,7 @@ function renderHauls(){
       e.stopPropagation();
       if (delMini.className.indexOf('armed') === -1) {
         delMini.className = 'delMini armed';
-        delMini.textContent = 'אישור מחיקה?';
+        delMini.textContent = 'אישור מחיקה לצמיתות?';
         armTimer = setTimeout(function(){
           delMini.className = 'delMini';
           delMini.textContent = '🗑 מחיקה';
@@ -1066,7 +1066,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '16';
+var APP_VERSION = '17';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
