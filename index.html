@@ -83,6 +83,9 @@
   .tot > div { flex: 1; background: #fff; border: 1px solid #e9ecf0; border-radius: 16px; padding: 14px 4px; text-align: center; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
   .tot b { display: block; font-size: 28px; color: #0E7490; }
   .tot span { font-size: 14px; color: #6b7280; font-weight: 600; }
+  #appFoot { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 24px; font-size: 13px; color: #6b7280; }
+  #updBtn { background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 7px 14px; font-size: 13px; color: #0E7490; font-weight: 700; cursor: pointer; }
+  #updBtn:active { background: #f0f9fa; }
 </style>
 </head>
 <body>
@@ -285,6 +288,11 @@
     <button id='delBtn' class='danger' type='button' style='display:none;'>🗑 מחיקה</button>
   </div>
 </main>
+
+<footer id='appFoot'>
+  <span id='verLabel'>גרסה 13</span>
+  <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
+</footer>
 
 <script>
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz-M3g-ArOY6U4k23ZriOWKc4gY-p7h9X1EKaJ4jGcBZZqpZBDXmJdKPfhykw5QKzwM/exec';
@@ -1006,6 +1014,38 @@ function makeDailyImage(info, cb){
   x.font = '400 22px Arial'; x.fillStyle = '#999'; x.textAlign = 'left';
   x.fillText('סקיי ליין הובלות • ' + sumData.generated, 30, H - 20);
   c.toBlob(cb, 'image/png');
+}
+
+/* ---- app version + update mechanism ---- */
+var APP_VERSION = '13';
+if ('serviceWorker' in navigator) {
+  var hadController = !!navigator.serviceWorker.controller;
+  var swReloaded = false;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function(reg){
+    reg.update();
+    var updBtn = el('updBtn');
+    if (updBtn) {
+      updBtn.addEventListener('click', function(){
+        toast('בודק עדכונים…');
+        if (reg.waiting) { reg.waiting.postMessage('SKIP_WAITING'); }
+        reg.update();
+        setTimeout(function(){
+          if (!swReloaded) { toast('גרסה ' + APP_VERSION + ' מעודכנת ✅'); }
+        }, 5000);
+      });
+    }
+  }).catch(function(){});
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (!hadController || swReloaded) { return; }
+    swReloaded = true;
+    toast('נמצאה גרסה חדשה, מעדכן…');
+    setTimeout(function(){ location.reload(); }, 700);
+  });
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible') {
+      navigator.serviceWorker.getRegistration().then(function(r){ if (r) { r.update(); } });
+    }
+  });
 }
 </script>
 </body>
