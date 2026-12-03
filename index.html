@@ -62,6 +62,15 @@
   th { background: #0E7490; color: #fff; font-size: 14px; }
   tr:last-child td { border-bottom: none; }
   h2 { font-size: 18px; margin: 24px 0 8px; color: #23272e; font-weight: 700; }
+  .dayHead { font-size: 15px; font-weight: 700; color: #0E7490; margin: 14px 0 4px; }
+  .hitem { background: #fff; border: 1px solid #e9ecf0; border-radius: 13px; margin-top: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+  .hhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 13px 14px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .hhead .st { flex: none; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: #f1f2f4; color: #6b7280; }
+  .hhead .st.done { background: #e5f6e5; color: #1b7a1b; }
+  .hhead .st.ord { background: #e8f4f8; color: #0E7490; }
+  .hdet { padding: 2px 14px 12px; font-size: 15px; color: #37404a; border-top: 1px dashed #e3e5e9; }
+  .hdet div { margin-top: 6px; }
+  .hdet a { color: #0E7490; font-weight: 600; word-break: break-all; }
   #sumData, #sumPin { display: none; }
   .tot { display: flex; gap: 10px; margin-top: 14px; }
   .tot > div { flex: 1; background: #fff; border: 1px solid #e9ecf0; border-radius: 16px; padding: 14px 4px; text-align: center; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
@@ -249,6 +258,8 @@
     <table id='tblW'><thead><tr><th>תחילת שבוע</th><th>סה״כ</th><th>הוזמן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
     <h2>סיכום חודשי</h2>
     <table id='tblM'><thead><tr><th>חודש</th><th>סה״כ</th><th>הוזמן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
+    <h2>פירוט הובלות</h2>
+    <div id='haulList'></div>
   </div>
 </main>
 
@@ -462,6 +473,80 @@ function fillTable(id, rows, firstHead){
   });
 }
 
+function renderHauls(){
+  var box = el('haulList');
+  box.innerHTML = '';
+  var rows = sumData.rows || [];
+  if (!rows.length) {
+    var empty = document.createElement('div');
+    empty.className = 'hint';
+    empty.textContent = 'אין הובלות רשומות.';
+    box.appendChild(empty);
+    return;
+  }
+  var lastDay = null;
+  rows.forEach(function(r){
+    if (r.date !== lastDay) {
+      lastDay = r.date;
+      var h = document.createElement('div');
+      h.className = 'dayHead';
+      var p = String(r.date || '').split('-');
+      h.textContent = (p.length === 3) ? p[2] + '/' + p[1] + '/' + p[0] : r.date;
+      box.appendChild(h);
+    }
+    var item = document.createElement('div');
+    item.className = 'hitem';
+    var head = document.createElement('div');
+    head.className = 'hhead';
+    var name = document.createElement('span');
+    name.textContent = r.site || 'הובלה';
+    var st = document.createElement('span');
+    st.className = 'st' + (r.status === 'הושלם' ? ' done' : (r.status === 'הוזמן' ? ' ord' : ''));
+    st.textContent = r.status || '';
+    head.appendChild(name);
+    head.appendChild(st);
+    var det = document.createElement('div');
+    det.className = 'hdet';
+    det.style.display = 'none';
+    function line(label, value){
+      if (!value) { return; }
+      var d = document.createElement('div');
+      d.textContent = label + ': ' + value;
+      det.appendChild(d);
+    }
+    line('סוג עבודה', r.workType);
+    line('קבלן מבצע', r.contractor);
+    line('סוג משאית', r.truckType);
+    line('מנוף', r.crane);
+    line('מסלול', (r.origin || '') + (r.origin && r.destination ? ' ← ' : '') + (r.destination || ''));
+    var times = [];
+    if (r.departTime) { times.push('יציאה ' + r.departTime); }
+    if (r.arriveTime) { times.push('הגעה ' + r.arriveTime); }
+    if (r.unloadTime) { times.push('פריקה ' + r.unloadTime); }
+    line('זמנים', times.join(' | '));
+    line('מחלקה', r.dept);
+    var files = String(r.files || '').split(/\s+/).filter(function(u){ return u.indexOf('http') === 0; });
+    if (files.length) {
+      var fd = document.createElement('div');
+      fd.appendChild(document.createTextNode('קבצים: '));
+      files.forEach(function(u, i){
+        if (i) { fd.appendChild(document.createTextNode(' · ')); }
+        var a = document.createElement('a');
+        a.href = u; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = 'קובץ ' + (i + 1);
+        fd.appendChild(a);
+      });
+      det.appendChild(fd);
+    }
+    head.addEventListener('click', function(){
+      det.style.display = (det.style.display === 'none') ? 'block' : 'none';
+    });
+    item.appendChild(head);
+    item.appendChild(det);
+    box.appendChild(item);
+  });
+}
+
 function bucketOf(rows, key){
   if (!rows) return null;
   for (var i = 0; i < rows.length; i++) { if (rows[i].key === key) return rows[i]; }
@@ -487,6 +572,7 @@ function renderSummary(){
   fillTable('tblD', sumData.daily);
   fillTable('tblW', sumData.weekly);
   fillTable('tblM', sumData.monthly);
+  renderHauls();
   el('sumMsg').textContent = 'עודכן: ' + sumData.generated;
 }
 
