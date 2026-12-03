@@ -71,6 +71,13 @@
   .hdet { padding: 2px 14px 12px; font-size: 15px; color: #37404a; border-top: 1px dashed #e3e5e9; }
   .hdet div { margin-top: 6px; }
   .hdet a { color: #0E7490; font-weight: 600; word-break: break-all; }
+  .viewTabs { display: flex; gap: 8px; margin-top: 4px; }
+  .viewTabs button { flex: 1; min-height: 44px; margin-top: 4px; font-size: 16px; font-weight: 700; color: #0E7490; background: #fff; border: 2px solid #0E7490; border-radius: 12px; box-shadow: none; }
+  .viewTabs button.on { background: #0E7490; color: #fff; }
+  button.danger { background: linear-gradient(135deg, #b3261e, #8f1d17); box-shadow: 0 4px 14px rgba(179,38,30,.35); font-size: 18px; min-height: 54px; }
+  .hhead input[type=checkbox] { width: 26px; height: 26px; min-height: 26px; flex: none; margin: 0; accent-color: #0E7490; }
+  .editOther { display: none; background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
+  .hdet input, .hdet select { min-height: 46px; font-size: 16px; padding: 9px 12px; }
   #sumData, #sumPin { display: none; }
   .tot { display: flex; gap: 10px; margin-top: 14px; }
   .tot > div { flex: 1; background: #fff; border: 1px solid #e9ecf0; border-radius: 16px; padding: 14px 4px; text-align: center; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
@@ -269,7 +276,13 @@
     <h2>סיכום חודשי</h2>
     <table id='tblM'><thead><tr><th>חודש</th><th>סה״כ</th><th>הוזמן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
     <h2>פירוט הובלות</h2>
+    <div class='viewTabs'>
+      <button id='vtDay' class='on' type='button'>יומי</button>
+      <button id='vtWeek' type='button'>שבועי</button>
+      <button id='vtMonth' type='button'>חודשי</button>
+    </div>
     <div id='haulList'></div>
+    <button id='delBtn' class='danger' type='button' style='display:none;'>🗑 מחיקה</button>
   </div>
 </main>
 
@@ -493,10 +506,81 @@ function fillTable(id, rows, firstHead){
   });
 }
 
+var sumView = 'day';
+var selected = {};
+function setView(v){
+  sumView = v;
+  selected = {};
+  updateDelBtn();
+  el('vtDay').className = (v === 'day') ? 'on' : '';
+  el('vtWeek').className = (v === 'week') ? 'on' : '';
+  el('vtMonth').className = (v === 'month') ? 'on' : '';
+  renderHauls();
+}
+el('vtDay').addEventListener('click', function(){ setView('day'); });
+el('vtWeek').addEventListener('click', function(){ setView('week'); });
+el('vtMonth').addEventListener('click', function(){ setView('month'); });
+
+function isoOf(d){
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function viewRows(){
+  var rows = sumData.rows || [];
+  var t = sumData.today;
+  if (sumView === 'day') {
+    return rows.filter(function(r){ return r.date === t; });
+  }
+  if (sumView === 'week') {
+    var d = new Date();
+    var wsD = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    wsD.setDate(wsD.getDate() - wsD.getDay());
+    var weD = new Date(wsD);
+    weD.setDate(weD.getDate() + 6);
+    var ws = isoOf(wsD), we = isoOf(weD);
+    return rows.filter(function(r){ return r.date >= ws && r.date <= we; });
+  }
+  var mk = t.substring(0, 7);
+  return rows.filter(function(r){ return String(r.date).substring(0, 7) === mk; });
+}
+
+function updateDelBtn(){
+  var n = Object.keys(selected).length;
+  var b = el('delBtn');
+  b.style.display = n ? 'block' : 'none';
+  b.textContent = '🗑 מחיקת ' + n + ' הובלות';
+}
+
+el('delBtn').addEventListener('click', function(){
+  var nums = Object.keys(selected).map(Number);
+  if (!nums.length || !sumData) { return; }
+  if (!confirm('למחוק ' + nums.length + ' הובלות?\nההובלות יועברו ללשונית נסתרת "נמחקו" ואפשר יהיה לשחזר אותן.')) { return; }
+  el('sumMsg').textContent = 'מוחק...';
+  fetch(ENDPOINT, {
+    method: 'POST',
+    credentials: 'omit',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'delete', pin: sumPin, rows: nums })
+  }).then(function(r){ return r.json(); }).then(function(res){
+    if (res && res.ok) {
+      el('sumMsg').textContent = 'נמחקו ' + res.deleted + ' הובלות.';
+      selected = {};
+      updateDelBtn();
+      sumData = null;
+      loadSummary();
+    } else {
+      el('sumMsg').textContent = (res && res.error) ? res.error : 'שגיאה במחיקה.';
+    }
+  }).catch(function(err){
+    el('sumMsg').textContent = 'שגיאת רשת: ' + err.message;
+  });
+});
+
 function renderHauls(){
   var box = el('haulList');
   box.innerHTML = '';
-  var rows = sumData.rows || [];
+  var rows = viewRows();
   if (!rows.length) {
     var empty = document.createElement('div');
     empty.className = 'hint';
@@ -518,6 +602,15 @@ function renderHauls(){
     item.className = 'hitem';
     var head = document.createElement('div');
     head.className = 'hhead';
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!selected[r.rowNum];
+    cb.addEventListener('click', function(e){ e.stopPropagation(); });
+    cb.addEventListener('change', function(){
+      if (cb.checked) { selected[r.rowNum] = true; } else { delete selected[r.rowNum]; }
+      updateDelBtn();
+    });
+    head.appendChild(cb);
     var name = document.createElement('span');
     name.textContent = r.site || 'הובלה';
     var st = document.createElement('span');
@@ -537,6 +630,7 @@ function renderHauls(){
     line('סוג עבודה', r.workType);
     line('קבלן מבצע', r.contractor);
     line('סוג משאית', r.truckType);
+    line('כמות משאיות', r.truckQty);
     line('מנוף', r.crane);
     line('מסלול', (r.origin || '') + (r.origin && r.destination ? ' ← ' : '') + (r.destination || ''));
     var times = [];
@@ -558,12 +652,140 @@ function renderHauls(){
       });
       det.appendChild(fd);
     }
+    var editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'ghost';
+    editBtn.style.minHeight = '46px';
+    editBtn.style.fontSize = '16px';
+    editBtn.textContent = '✏️ עריכת ההובלה';
+    editBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      buildEditForm(r, det);
+    });
+    det.appendChild(editBtn);
     head.addEventListener('click', function(){
       det.style.display = (det.style.display === 'none') ? 'block' : 'none';
     });
     item.appendChild(head);
     item.appendChild(det);
     box.appendChild(item);
+  });
+}
+
+function buildEditForm(r, det){
+  det.innerHTML = '';
+  det.style.display = 'block';
+  var inputs = {};
+  function row(labelText, input){
+    var lb = document.createElement('label');
+    lb.textContent = labelText;
+    lb.style.marginTop = '10px';
+    det.appendChild(lb);
+    det.appendChild(input);
+    return input;
+  }
+  function txt(id, label, type, val){
+    var i = document.createElement('input');
+    i.type = type || 'text';
+    i.value = val || '';
+    inputs[id] = i;
+    return row(label, i);
+  }
+  function sel(id, label, opts, val){
+    var s = document.createElement('select');
+    opts.forEach(function(o){
+      var op = document.createElement('option');
+      if (typeof o === 'object') { op.value = o.v; op.textContent = o.t; } else { op.textContent = o; }
+      s.appendChild(op);
+    });
+    s.value = val || '';
+    inputs[id] = s;
+    return row(label, s);
+  }
+  function selOther(id, label, opts, val, otherLabel){
+    var known = !val || opts.indexOf(val) !== -1;
+    var s = sel(id, label, opts.concat([{ v: '__other__', t: 'אחר' }]), known ? (val || '') : '__other__');
+    var wrap = document.createElement('div');
+    wrap.className = 'editOther';
+    wrap.style.display = known ? 'none' : 'block';
+    var lb = document.createElement('label');
+    lb.textContent = otherLabel;
+    var oi = document.createElement('input');
+    oi.type = 'text';
+    oi.value = known ? '' : val;
+    inputs[id + 'Other'] = oi;
+    wrap.appendChild(lb);
+    wrap.appendChild(oi);
+    det.appendChild(wrap);
+    s.addEventListener('change', function(){
+      wrap.style.display = (s.value === '__other__') ? 'block' : 'none';
+    });
+  }
+  txt('date', 'תאריך', 'date', r.date);
+  txt('site', 'אתר', 'text', r.site);
+  txt('workType', 'סוג עבודה', 'text', r.workType);
+  txt('contractor', 'קבלן מבצע', 'text', r.contractor);
+  selOther('truckType', 'סוג משאית', ['', '10 מטר', 'פלטה', '6 מטר'], r.truckType, 'איזו משאית (כתוב ידנית)');
+  txt('truckQty', 'כמות משאיות', 'text', r.truckQty || '');
+  selOther('crane', 'משאית מנוף במשקלים', ['', '40', '60', '100', '165', '185', '205', '265'], r.crane ? String(r.crane) : '', 'איזה מנוף (כתוב ידנית)');
+  txt('origin', 'נקודת מוצא', 'text', r.origin);
+  txt('destination', 'יעד', 'text', r.destination);
+  sel('hadDelays', 'היו עיכובים?', ['', 'לא', 'כן'], r.hadDelays);
+  txt('delayDuration', 'משך העיכוב', 'text', r.delayDuration);
+  txt('delayedTruck', 'המשאית שהתעכבה', 'text', r.delayedTruck);
+  txt('delaySite', 'אתר העיכוב', 'text', r.delaySite);
+  txt('departTime', 'שעת יציאה', 'time', r.departTime);
+  txt('arriveTime', 'שעת הגעה', 'time', r.arriveTime);
+  txt('unloadTime', 'שעת פריקה', 'time', r.unloadTime);
+  sel('status', 'סטטוס הובלה', ['הוזמן', 'הושלם'], r.status || 'הוזמן');
+  selOther('beneficiary', 'עבור איזו מחלקה ההובלה', ['', 'מחסן', 'תפעול', 'הנדסה', 'סקייליין'], r.dept, 'איזו מחלקה (כתוב ידנית)');
+  var save = document.createElement('button');
+  save.type = 'button';
+  save.style.minHeight = '50px';
+  save.style.fontSize = '18px';
+  save.textContent = 'שמירת שינויים';
+  save.addEventListener('click', function(e){
+    e.stopPropagation();
+    saveHaulEdit(r, inputs);
+  });
+  var cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'ghost';
+  cancel.textContent = 'ביטול';
+  cancel.addEventListener('click', function(e){
+    e.stopPropagation();
+    renderHauls();
+  });
+  det.appendChild(save);
+  det.appendChild(cancel);
+}
+
+function saveHaulEdit(r, inputs){
+  var p = { action: 'update', pin: sumPin, rowNum: r.rowNum };
+  var ids = ['date','site','workType','contractor','truckType','truckQty','crane','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','beneficiary'];
+  ids.forEach(function(id){ p[id] = inputs[id] ? String(inputs[id].value).trim() : ''; });
+  if (p.truckType === '__other__') { p.truckType = String(inputs.truckTypeOther.value).trim(); }
+  if (p.crane === '__other__') { p.crane = String(inputs.craneOther.value).trim(); }
+  if (p.beneficiary === '__other__') { p.beneficiary = String(inputs.beneficiaryOther.value).trim(); }
+  if (!p.date) { el('sumMsg').textContent = 'חסר תאריך.'; return; }
+  if (!p.site) { el('sumMsg').textContent = 'חסר שם אתר.'; return; }
+  el('sumMsg').textContent = 'שומר...';
+  fetch(ENDPOINT, {
+    method: 'POST',
+    credentials: 'omit',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(p)
+  }).then(function(r2){ return r2.json(); }).then(function(res){
+    if (res && res.ok) {
+      el('sumMsg').textContent = 'ההובלה עודכנה.';
+      sumData = null;
+      loadSummary();
+    } else {
+      el('sumMsg').textContent = (res && res.error) ? res.error : 'שגיאה בשמירה.';
+    }
+  }).catch(function(err){
+    el('sumMsg').textContent = 'שגיאת רשת: ' + err.message;
   });
 }
 
