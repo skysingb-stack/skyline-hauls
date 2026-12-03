@@ -23,7 +23,6 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, 'Segoe UI', Arial, sans-serif; background: #f6f7f9; color: #23272e; }
   header { background: linear-gradient(135deg, #0E7490, #164E63); padding: 18px 16px; display: flex; align-items: center; gap: 12px; position: relative; box-shadow: 0 2px 10px rgba(14,116,144,.25); }
-  #shareApp { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: auto; min-height: 42px; margin: 0; padding: 6px 14px; font-size: 15px; background: rgba(255,255,255,.18); border: 2px solid #fff; border-radius: 12px; }
   #toast { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 12px 20px; border-radius: 12px; font-size: 15px; z-index: 99; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
   header img { width: 52px; height: 52px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
   header h1 { color: #fff; font-size: 22px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.15); }
@@ -74,7 +73,6 @@
 <header>
   <img src='icon-192.png' alt='סקיי ליין'>
   <h1>סקיי ליין הובלות</h1>
-  <button id='shareApp' type='button'>שיתוף</button>
 </header>
 <div id='toast'></div>
 <nav>
@@ -251,17 +249,6 @@ var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz-M3g-ArOY6U4k23ZriOWKc
 var F = ['date','site','workType','contractor','truckType','truckQty','crane','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status'];
 function el(id){ return document.getElementById(id); }
 
-/* ---------- share app ---------- */
-el('shareApp').addEventListener('click', function(){
-  var text = 'סקיי ליין הובלות — רישום הובלה מהטלפון:\nhttps://skysingb-stack.github.io/skyline-hauls/\n\nלהתקנה כאפליקציה באנדרויד:\nhttps://github.com/skysingb-stack/skyline-hauls/releases/download/v1.0.0/skyline-hauls.apk';
-  if (navigator.share) {
-    navigator.share({ title: 'סקיי ליין הובלות', text: text }).catch(function(){});
-  } else if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function(){ toast('הקישור הועתק — אפשר להדביק בוואטסאפ.'); });
-  } else {
-    toast('השיתוף לא נתמך במכשיר הזה.');
-  }
-});
 var toastTimer = null;
 function toast(t){
   var el2 = el('toast');
