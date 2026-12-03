@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E7490">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta property="og:title" content="סקיי ליין סיכומי סיורים">
+<meta property="og:description" content="פתיחת טופס סיור שטח. הסיכום מגיע ל-PDF בוואטסאפ">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://skysingb-stack.github.io/skyline-hauls/sitevisit/">
+<meta property="og:image" content="https://skysingb-stack.github.io/skyline-hauls/icon-512.png">
+<title>סקיי ליין סיכומי סיורים</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Arial,sans-serif;background:#f6f7f9;color:#23272e;min-height:100vh}
+header{background:linear-gradient(135deg,#0E7490,#164E63);padding:18px 16px;display:flex;align-items:center;gap:12px}
+header img{width:52px;height:52px;border-radius:50%;background:#fff}
+header h1{color:#fff;font-size:22px;font-weight:700}
+main{padding:24px 16px;max-width:560px;margin:0 auto;text-align:center}
+.card{background:#fff;border:1px solid #e9ecf0;border-radius:18px;padding:24px 18px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.card p{font-size:17px;line-height:1.6;margin-bottom:18px}
+a.btn,button{display:block;width:100%;min-height:60px;line-height:60px;font-size:22px;font-weight:700;color:#fff;background:#0E7490;border:none;border-radius:14px;text-decoration:none;cursor:pointer}
+button.ghost{background:#fff;color:#0E7490;border:2px solid #0E7490;margin-top:14px;line-height:56px}
+.note{font-size:14px;color:#6b7280;margin-top:16px;line-height:1.5}
+#toast{display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:12px 20px;border-radius:12px;font-size:15px}
+</style>
+</head>
+<body>
+<header><img src="../icon-192.png" alt=""><h1>סקיי ליין סיכומי סיורים</h1></header>
+<main>
+<div class="card">
+<p>מלאו את טופס הסיור. אחרי השליחה מגיע סיכום PDF בוואטסאפ.</p>
+<a class="btn" id="open" href="https://docs.google.com/forms/d/e/1FAIpQLSdb8ivJ-b6h0wOJz7WdBMWo7SL8ss-L3cDowj1E0jIb6ptI8A/viewform">פתיחת טופס סיור שטח</a>
+<button class="ghost" id="share" type="button">שיתוף האפליקציה</button>
+<p class="note">להעלאת תמונות הטופס מבקש כניסה לחשבון גוגל. בכפתור "עיון" בחלון ההעלאה אפשר לבחור מהגלריה או מהמצלמה.</p>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+function toast(t){var e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2500);}
+document.getElementById('share').addEventListener('click',function(){
+var url='https://skysingb-stack.github.io/skyline-hauls/sitevisit/';
+if(navigator.share){navigator.share({title:'סקיי ליין סיכומי סיורים',text:'אפליקציית סיכומי סיורים',url:url}).catch(function(){});}
+else if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){toast('הקישור הועתק')});}
+});
+</script>
+</body>
+</html>
