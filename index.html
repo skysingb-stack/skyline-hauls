@@ -297,7 +297,10 @@ function show(kind, text){
 /* ---------- attachments ---------- */
 var pickedFiles = [];
 function addFiles(list){
-  pickedFiles = pickedFiles.concat(Array.prototype.slice.call(list || [])).slice(0, 4);
+  var add = Array.prototype.slice.call(list || []).filter(function(f){
+    return !pickedFiles.some(function(q){ return q.name === f.name && q.size === f.size && q.lastModified === f.lastModified; });
+  });
+  pickedFiles = pickedFiles.concat(add).slice(0, 4);
   renderFiles();
 }
 el('files').addEventListener('change', function(){ addFiles(this.files); this.value = ''; });
