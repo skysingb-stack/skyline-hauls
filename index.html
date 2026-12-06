@@ -224,13 +224,16 @@
         <option>הושלם</option>
       </select>
 
-      <label for='beneficiary'>עבור איזו מחלקה ההובלה</label>
+      <label for='beneficiary'>מחלקה מזמינה</label>
       <select id='beneficiary'>
         <option value=''></option>
-        <option>מחסן</option>
-        <option>תפעול</option>
+        <option>נאות חובב</option>
+        <option>מחסן ברקן</option>
+        <option>הנדסה עדיאל</option>
+        <option>הנדסה ארטיום</option>
         <option>הנדסה</option>
-        <option>סקייליין</option>
+        <option>תפעול</option>
+        <option>רכש</option>
         <option value='__other__'>אחר</option>
       </select>
       <div id='benOther'>
@@ -305,7 +308,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 20</span>
+  <span id='verLabel'>גרסה 21</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -821,7 +824,7 @@ function buildEditForm(r, det){
   txt('arriveTime', 'שעת הגעה', 'time', r.arriveTime);
   txt('unloadTime', 'שעת פריקה', 'time', r.unloadTime);
   sel('status', 'סטטוס הובלה', ['הוזמן', 'הושלם'], r.status || 'הוזמן');
-  selOther('beneficiary', 'עבור איזו מחלקה ההובלה', ['', 'מחסן', 'תפעול', 'הנדסה', 'סקייליין'], r.dept, 'איזו מחלקה (כתוב ידנית)');
+  selOther('beneficiary', 'מחלקה מזמינה', ['','נאות חובב','מחסן ברקן','הנדסה עדיאל','הנדסה ארטיום','הנדסה','תפעול','רכש'], r.dept, 'איזו מחלקה (כתוב ידנית)');
   tarea('notes', 'הערות על ההובלה', r.notes);
   var save = document.createElement('button');
   save.type = 'button';
@@ -1093,7 +1096,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '20';
+var APP_VERSION = '21';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
