@@ -102,6 +102,7 @@
 <div id='toast'></div>
 <nav>
   <button id='tabForm' class='on' type='button'>רישום הובלה</button>
+  <button id='tabTom' type='button'>מחר</button>
   <button id='tabSum' type='button'>סיכום</button>
 </nav>
 
@@ -201,6 +202,7 @@
       <h3><span class='ic'>✅</span>סטטוס ומחלקה</h3>
       <label for='status'>סטטוס הובלה</label>
       <select id='status'>
+        <option>מתוכנן</option>
         <option selected>הוזמן</option>
         <option>הושלם</option>
       </select>
@@ -288,8 +290,19 @@
   </div>
 </main>
 
+<main id='viewTom' style='display:none;'>
+  <div class='sec'>
+    <h3><span class='ic'>📅</span>מחר <span id='tomDate'></span></h3>
+    <div id='tomMsg' class='hint'></div>
+    <button id='tomNew' type='button'>➕ תכנון הובלה למחר</button>
+    <button id='tomShare' class='ghost' type='button'>📤 שיתוף תוכנית מחר</button>
+    <button id='tomRefresh' class='ghost' type='button'>רענון</button>
+    <div id='tomList'></div>
+  </div>
+</main>
+
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 24</span>
+  <span id='verLabel'>גרסה 25</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -321,16 +334,28 @@ function toast(t){
 /* ---------- tabs ---------- */
 el('tabForm').addEventListener('click', function(){ showTab('form'); });
 el('tabSum').addEventListener('click', function(){ showTab('sum'); });
+el('tabTom').addEventListener('click', function(){ showTab('tom'); });
 function showTab(t){
   el('tabForm').className = (t === 'form') ? 'on' : '';
+  el('tabTom').className = (t === 'tom') ? 'on' : '';
   el('tabSum').className = (t === 'sum') ? 'on' : '';
   el('viewForm').style.display = (t === 'form') ? 'block' : 'none';
+  el('viewTom').style.display = (t === 'tom') ? 'block' : 'none';
   el('viewSum').style.display = (t === 'sum') ? 'block' : 'none';
   if (t === 'sum') { initSummary(); }
+  if (t === 'tom') { renderTomorrow(); if (!sumData && sumPin) { loadSummary(); } }
 }
 
 /* ---------- form ---------- */
 el('date').value = new Date().toLocaleDateString('en-CA');
+var statusTouched = false;
+el('status').addEventListener('change', function(){ statusTouched = true; });
+el('date').addEventListener('change', function(){
+  if (statusTouched) { return; }
+  var fut = el('date').value > new Date().toLocaleDateString('en-CA');
+  if (fut && el('status').value === 'הוזמן') { el('status').value = 'מתוכנן'; }
+  if (!fut && el('status').value === 'מתוכנן') { el('status').value = 'הוזמן'; }
+});
 el('hadDelays').addEventListener('change', function(){
   el('delayFields').style.display = (this.value === 'כן') ? 'block' : 'none';
 });
@@ -444,7 +469,7 @@ el('f').addEventListener('submit', function(){
     if (res && res.ok) {
       el('f').reset();
       el('date').value = new Date().toLocaleDateString('en-CA');
-      el('status').value = 'הוזמן';
+      el('status').value = (el('date').value > new Date().toLocaleDateString('en-CA')) ? 'מתוכנן' : 'הוזמן';
       el('delayFields').style.display = 'none';
       el('benOther').style.display = 'none';
       el('truckTypeOtherWrap').style.display = 'none';
@@ -495,6 +520,7 @@ function loadSummary(){
       localStorage.setItem('skyline_sum_pin', sumPin);
       sumData = res;
       renderSummary();
+      renderTomorrow();
     } else {
       sumData = null;
       el('sumPin').style.display = 'block';
@@ -805,7 +831,7 @@ function buildEditForm(r, det){
   txt('delayDuration', 'משך העיכוב', 'text', r.delayDuration);
   txt('delayedTruck', 'המשאית שהתעכבה', 'text', r.delayedTruck);
   txt('delaySite', 'אתר העיכוב', 'text', r.delaySite);
-  sel('status', 'סטטוס הובלה', ['הוזמן', 'הושלם'], r.status || 'הוזמן');
+  sel('status', 'סטטוס הובלה', ['מתוכנן', 'הוזמן', 'הושלם'], r.status || 'הוזמן');
   selOther('beneficiary', 'מחלקה מזמינה', ['','נאות חובב','מחסן ברקן','הנדסה עדיאל','הנדסה ארטיום','הנדסה','תפעול','רכש'], r.dept, 'איזו מחלקה (כתוב ידנית)');
   tarea('notes', 'הערות על ההובלה', r.notes);
   var save = document.createElement('button');
@@ -1079,8 +1105,139 @@ function makeDailyImage(info, cb){
   c.toBlob(cb, 'image/png');
 }
 
+/* ---------- tomorrow plan ---------- */
+var tomStyle = document.createElement('style');
+tomStyle.textContent = '.tomItem{background:#fff;border:1px solid #dfe6ea;border-radius:14px;padding:12px 14px;margin-top:12px}.tomItem b{display:block;font-size:17px;margin-bottom:4px}.tomItem div{font-size:15px;color:#333;margin-top:2px}.tomItem .tomSt{display:inline-block;width:auto;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;background:#e8f4f8;color:#0E7490;margin-top:8px}.tomItem .tomSt.plan{background:#fff4e0;color:#b45309}.tomItem .tomSt.done{background:#e3f4e3;color:#1b7a1b}.tomItem button.tomOk{width:auto;margin:8px 0 0 8px;padding:8px 16px;font-size:15px}';
+document.head.appendChild(tomStyle);
+function fmtIso(i){ var p = String(i).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function tomIso(){
+  var base = sumData ? sumData.today : new Date().toLocaleDateString('en-CA');
+  var p = base.split('-');
+  return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1)).toISOString().slice(0, 10);
+}
+function tomRows(){
+  var t = tomIso();
+  return ((sumData && sumData.rows) || []).filter(function(r){ return r.date === t; }).sort(function(a, b){ return a.rowNum - b.rowNum; });
+}
+function tomLine(r){
+  var parts = [siteLabel(r).replace(/ \/ /g, ' | ')];
+  if (r.contractor) { parts.push(r.contractor); }
+  if (typeLabel(r)) { parts.push(typeLabel(r)); }
+  if (r.origin || r.destination) { parts.push((r.origin || '') + ' ← ' + (r.destination || '')); }
+  if (r.dept) { parts.push(r.dept); }
+  return parts;
+}
+function renderTomorrow(){
+  var box = el('tomList');
+  box.innerHTML = '';
+  el('tomDate').textContent = fmtIso(tomIso());
+  if (!sumData) {
+    el('tomMsg').textContent = sumPin ? 'טוען...' : 'כדי לראות את התוכנית מזינים קוד גישה בלשונית סיכום.';
+    return;
+  }
+  var rows = tomRows();
+  var planned = rows.filter(function(r){ return r.status === 'מתוכנן'; }).length;
+  el('tomMsg').textContent = rows.length ? ('סה״כ ' + rows.length + ' הובלות למחר, מתוכננות: ' + planned) : 'עדיין אין הובלות למחר.';
+  rows.forEach(function(r){
+    var it = document.createElement('div');
+    it.className = 'tomItem';
+    var h = document.createElement('b');
+    h.textContent = siteLabel(r).replace(/ \/ /g, ' | ') || 'הובלה';
+    it.appendChild(h);
+    var d1 = [];
+    if (r.contractor) { d1.push(r.contractor); }
+    if (typeLabel(r)) { d1.push(typeLabel(r)); }
+    if (r.truckQty) { d1.push('כמות: ' + r.truckQty); }
+    if (d1.length) { var e1 = document.createElement('div'); e1.textContent = d1.join(' | '); it.appendChild(e1); }
+    if (r.origin || r.destination) { var e2 = document.createElement('div'); e2.textContent = (r.origin || '') + ' ← ' + (r.destination || ''); it.appendChild(e2); }
+    var d3 = [];
+    if (r.dept) { d3.push('מחלקה: ' + r.dept); }
+    if (r.loadDayBefore) { d3.push('העמסה יום לפני: ' + r.loadDayBefore); }
+    if (d3.length) { var e3 = document.createElement('div'); e3.textContent = d3.join(' | '); it.appendChild(e3); }
+    if (r.notes) { var e4 = document.createElement('div'); e4.textContent = r.notes; it.appendChild(e4); }
+    var chip = document.createElement('span');
+    chip.className = 'tomSt' + (r.status === 'מתוכנן' ? ' plan' : (r.status === 'הושלם' ? ' done' : ''));
+    chip.textContent = r.status || 'הוזמן';
+    it.appendChild(chip);
+    if (r.status === 'מתוכנן') {
+      var ok = document.createElement('button');
+      ok.type = 'button'; ok.className = 'tomOk'; ok.textContent = '✅ הוזמן';
+      ok.addEventListener('click', function(){ setRowStatus(r, 'הוזמן', ok); });
+      it.appendChild(ok);
+    }
+    box.appendChild(it);
+  });
+}
+function setRowStatus(r, st, btn){
+  btn.disabled = true;
+  fetch(ENDPOINT, {
+    method: 'POST', credentials: 'omit', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'setStatus', pin: sumPin, rowNum: r.rowNum, status: st })
+  }).then(function(x){ return x.json(); }).then(function(res){
+    if (res && res.ok) { r.status = st; renderTomorrow(); toast('עודכן ל' + st + ' ✅'); loadSummary(); }
+    else { btn.disabled = false; el('tomMsg').textContent = (res && res.error) ? res.error : 'שגיאה בעדכון.'; }
+  }).catch(function(err){ btn.disabled = false; el('tomMsg').textContent = 'שגיאת רשת: ' + err.message; });
+}
+el('tomRefresh').addEventListener('click', function(){ if (sumPin) { loadSummary(); } renderTomorrow(); });
+el('tomNew').addEventListener('click', function(){
+  el('date').value = tomIso();
+  statusTouched = true;
+  el('status').value = 'מתוכנן';
+  showTab('form');
+  window.scrollTo(0, 0);
+});
+function tomLines(){
+  var t = tomIso();
+  var lines = ['סקיי ליין הובלות — תוכנית למחר ' + fmtIso(t)];
+  var rows = tomRows();
+  if (!rows.length) { lines.push('אין הובלות מתוכננות למחר.'); }
+  rows.forEach(function(r){ var parts = tomLine(r); if (r.status) { parts.push(r.status); } lines.push('• ' + parts.join(' | ')); });
+  return lines;
+}
+function makeTomImage(cb){
+  var rows = tomRows();
+  var W = 900, rowH = 96;
+  var H = 200 + Math.max(1, rows.length) * rowH + 50;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var x = c.getContext('2d');
+  x.fillStyle = '#f4f5f7'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#0E7490'; x.fillRect(0, 0, W, 110);
+  x.fillStyle = '#fff'; x.direction = 'rtl'; x.textAlign = 'right';
+  x.font = '700 40px Arial'; x.fillText('סקיי ליין הובלות', W - 30, 50);
+  x.font = '600 30px Arial'; x.fillText('תוכנית למחר ' + fmtIso(tomIso()), W - 30, 92);
+  var y = 150;
+  if (!rows.length) { x.font = '400 28px Arial'; x.fillStyle = '#555'; x.fillText('אין הובלות מתוכננות למחר.', W - 30, y + 40); }
+  rows.forEach(function(r){
+    y += 14;
+    x.textAlign = 'right'; x.fillStyle = '#222'; x.font = '700 28px Arial';
+    x.fillText(String(siteLabel(r).replace(/ \/ /g, ' | ') || 'הובלה').slice(0, 44), W - 40, y + 30);
+    x.font = '400 24px Arial'; x.fillStyle = '#444';
+    var l2 = []; if (r.contractor) { l2.push(r.contractor); } if (typeLabel(r)) { l2.push(typeLabel(r)); } if (r.dept) { l2.push(r.dept); }
+    x.fillText(l2.join(' | ').slice(0, 60), W - 40, y + 60);
+    if (r.origin || r.destination) { x.fillText(((r.origin || '') + ' ← ' + (r.destination || '')).slice(0, 60), W - 40, y + 86); }
+    x.textAlign = 'left'; x.font = '700 24px Arial'; x.fillStyle = (r.status === 'מתוכנן') ? '#b45309' : '#0E7490';
+    x.fillText(String(r.status || ''), 40, y + 30);
+    y += rowH - 14;
+    x.strokeStyle = '#e3e3e3'; x.beginPath(); x.moveTo(30, y + 6); x.lineTo(W - 30, y + 6); x.stroke();
+  });
+  x.font = '400 22px Arial'; x.fillStyle = '#999'; x.textAlign = 'left';
+  x.fillText('סקיי ליין הובלות' + (sumData ? ' • ' + sumData.generated : ''), 30, H - 20);
+  c.toBlob(cb, 'image/png');
+}
+el('tomShare').addEventListener('click', function(){
+  if (!sumData) { el('tomMsg').textContent = 'אין נתונים. מזינים קוד בלשונית סיכום.'; return; }
+  var lines = tomLines();
+  el('tomMsg').textContent = 'מכין לשיתוף...';
+  makeTomImage(function(blob){
+    el('tomMsg').textContent = '';
+    shareBlob(blob, 'תוכנית-מחר-' + tomIso(), 'תוכנית למחר ' + fmtIso(tomIso()), lines);
+  });
+});
+
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '24';
+var APP_VERSION = '25';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
