@@ -35,7 +35,8 @@
   .sec h3 .ic { font-size: 20px; }
   label { display: block; font-size: 14.5px; font-weight: 600; color: #37404a; margin: 14px 0 6px; }
   label .req { color: #0E7490; font-weight: 700; }
-  input, select { width: 100%; min-height: 54px; font-size: 18px; padding: 12px 14px; border: 2px solid #4b5563; border-radius: 13px; background: #fbfcfd; color: #14181d; transition: border-color .15s, box-shadow .15s; }
+  input, select, textarea { width: 100%; min-height: 54px; font-size: 18px; padding: 12px 14px; border: 2px solid #4b5563; border-radius: 13px; background: #fbfcfd; color: #14181d; transition: border-color .15s, box-shadow .15s; font-family: inherit; }
+  textarea { resize: vertical; }
   input:focus, select:focus { border-color: #0E7490; outline: none; box-shadow: 0 0 0 3px rgba(14,116,144,.18); background: #fff; }
   select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%230E7490' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 14px center; padding-left: 38px; }
   .row2 { display: flex; gap: 10px; }
@@ -82,7 +83,7 @@
   .hhead .delMini.armed { background: #b3261e; color: #fff; }
   .hhead > span:not(.st) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .editOther { display: none; background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
-  .hdet input, .hdet select { min-height: 46px; font-size: 16px; padding: 9px 12px; }
+  .hdet input, .hdet select, .hdet textarea { min-height: 46px; font-size: 16px; padding: 9px 12px; }
   #sumData, #sumPin { display: none; }
   .tot { display: flex; gap: 10px; margin-top: 14px; }
   .tot > div { flex: 1; background: #fff; border: 1px solid #e9ecf0; border-radius: 16px; padding: 14px 4px; text-align: center; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
@@ -124,6 +125,9 @@
 
       <label for='contractor'>קבלן מבצע</label>
       <input id='contractor' type='text'>
+
+      <label for='client'>לקוח</label>
+      <input id='client' type='text'>
     </div>
 
     <div class='sec'>
@@ -165,6 +169,9 @@
         <label for='craneOther'>איזה מנוף (כתוב ידנית)</label>
         <input id='craneOther' type='text'>
       </div>
+
+      <label for='craneNumber'>מספר מנוף</label>
+      <input id='craneNumber' type='text'>
     </div>
 
     <div class='sec'>
@@ -236,6 +243,12 @@
     </div>
 
     <div class='sec'>
+      <h3><span class='ic'>📝</span>הערות</h3>
+      <label for='notes'>הערות על ההובלה</label>
+      <textarea id='notes' rows='3'></textarea>
+    </div>
+
+    <div class='sec'>
       <h3><span class='ic'>📎</span>תמונות ומסמכים</h3>
       <label for='files'>תמונות ומסמכים (עד 4)</label>
       <button id='camBtn' type='button' class='ghost' style='margin-top:2px; margin-bottom:10px;'>📷 צלם תמונה</button>
@@ -295,13 +308,13 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 17</span>
+  <span id='verLabel'>גרסה 18</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
 <script>
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz-M3g-ArOY6U4k23ZriOWKc4gY-p7h9X1EKaJ4jGcBZZqpZBDXmJdKPfhykw5QKzwM/exec';
-var F = ['date','site','workType','contractor','truckType','truckQty','crane','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status'];
+var F = ['date','site','workType','contractor','client','truckType','truckQty','crane','craneNumber','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','notes'];
 function el(id){ return document.getElementById(id); }
 
 var toastTimer = null;
@@ -657,9 +670,11 @@ function renderHauls(){
     }
     line('סוג עבודה', r.workType);
     line('קבלן מבצע', r.contractor);
+    line('לקוח', r.client);
     line('סוג משאית', r.truckType);
     line('כמות משאיות', r.truckQty);
     line('מנוף', r.crane);
+    line('מספר מנוף', r.craneNumber);
     line('מסלול', (r.origin || '') + (r.origin && r.destination ? ' ← ' : '') + (r.destination || ''));
     var times = [];
     if (r.departTime) { times.push('יציאה ' + r.departTime); }
@@ -667,6 +682,7 @@ function renderHauls(){
     if (r.unloadTime) { times.push('פריקה ' + r.unloadTime); }
     line('זמנים', times.join(' | '));
     line('מחלקה', r.dept);
+    line('הערות', r.notes);
     var files = String(r.files || '').split(/\s+/).filter(function(u){ return u.indexOf('http') === 0; });
     if (files.length) {
       var fd = document.createElement('div');
@@ -748,6 +764,13 @@ function buildEditForm(r, det){
     inputs[id] = i;
     return row(label, i);
   }
+  function tarea(id, label, val){
+    var i = document.createElement('textarea');
+    i.rows = 3;
+    i.value = val || '';
+    inputs[id] = i;
+    return row(label, i);
+  }
   function sel(id, label, opts, val){
     var s = document.createElement('select');
     opts.forEach(function(o){
@@ -782,9 +805,11 @@ function buildEditForm(r, det){
   txt('site', 'אתר', 'text', r.site);
   txt('workType', 'סוג עבודה', 'text', r.workType);
   txt('contractor', 'קבלן מבצע', 'text', r.contractor);
+  txt('client', 'לקוח', 'text', r.client);
   selOther('truckType', 'סוג משאית', ['', '10 מטר', 'פלטה', '6 מטר'], r.truckType, 'איזו משאית (כתוב ידנית)');
   txt('truckQty', 'כמות משאיות', 'text', r.truckQty || '');
   selOther('crane', 'משאית מנוף במשקלים', ['', '40', '60', '100', '165', '185', '205', '265'], r.crane ? String(r.crane) : '', 'איזה מנוף (כתוב ידנית)');
+  txt('craneNumber', 'מספר מנוף', 'text', r.craneNumber);
   txt('origin', 'נקודת מוצא', 'text', r.origin);
   txt('destination', 'יעד', 'text', r.destination);
   sel('hadDelays', 'היו עיכובים?', ['', 'לא', 'כן'], r.hadDelays);
@@ -796,6 +821,7 @@ function buildEditForm(r, det){
   txt('unloadTime', 'שעת פריקה', 'time', r.unloadTime);
   sel('status', 'סטטוס הובלה', ['הוזמן', 'הושלם'], r.status || 'הוזמן');
   selOther('beneficiary', 'עבור איזו מחלקה ההובלה', ['', 'מחסן', 'תפעול', 'הנדסה', 'סקייליין'], r.dept, 'איזו מחלקה (כתוב ידנית)');
+  tarea('notes', 'הערות על ההובלה', r.notes);
   var save = document.createElement('button');
   save.type = 'button';
   save.style.minHeight = '50px';
@@ -819,7 +845,7 @@ function buildEditForm(r, det){
 
 function saveHaulEdit(r, inputs){
   var p = { action: 'update', pin: sumPin, rowNum: r.rowNum };
-  var ids = ['date','site','workType','contractor','truckType','truckQty','crane','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','beneficiary'];
+  var ids = ['date','site','workType','contractor','client','truckType','truckQty','crane','craneNumber','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','beneficiary','notes'];
   ids.forEach(function(id){ p[id] = inputs[id] ? String(inputs[id].value).trim() : ''; });
   if (p.truckType === '__other__') { p.truckType = String(inputs.truckTypeOther.value).trim(); }
   if (p.crane === '__other__') { p.crane = String(inputs.craneOther.value).trim(); }
@@ -1066,7 +1092,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '17';
+var APP_VERSION = '18';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
