@@ -41,9 +41,9 @@
   select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%230E7490' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 14px center; padding-left: 38px; }
   .row2 { display: flex; gap: 10px; }
   .row2 > div { flex: 1; }
-  #delayFields, #benOther, #truckTypeOtherWrap, #craneOtherWrap, #websiteWrap { display: none; }
+  #delayFields, #benOther, #truckTypeOtherWrap, #websiteWrap { display: none; }
   #delayFields { background: #e8f4f8; border: 1.5px dashed #67a9bd; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
-  #benOther, #truckTypeOtherWrap, #craneOtherWrap { background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
+  #benOther, #truckTypeOtherWrap { background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   input::file-selector-button { background: #0E7490; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 700; margin-left: 12px; font-family: inherit; }
   button { width: 100%; min-height: 62px; margin-top: 20px; font-size: 22px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #0891B2, #0E7490); border: none; border-radius: 16px; box-shadow: 0 4px 14px rgba(14,116,144,.42); transition: transform .06s, box-shadow .15s; }
   button:active { transform: scale(.985); }
@@ -134,12 +134,19 @@
       <h3><span class='ic'>🚛</span>משאית ומנוף</h3>
       <div class='row2'>
         <div>
-          <label for='truckType'>סוג משאית</label>
+          <label for='truckType'>סוג ההובלה</label>
           <select id='truckType'>
             <option value=''></option>
-            <option>10 מטר</option>
             <option>פלטה</option>
-            <option>6 מטר</option>
+            <option>משאית 6 מטר</option>
+            <option>10 מטר</option>
+            <option>מנוף 40 טון</option>
+            <option>מנוף 60 טון</option>
+            <option>מנוף 100 טון</option>
+            <option>מנוף 165 טון</option>
+            <option>מנוף 185 טון</option>
+            <option>מנוף 205 טון</option>
+            <option>מנוף 265 טון</option>
             <option value='__other__'>אחר</option>
           </select>
         </div>
@@ -149,25 +156,8 @@
         </div>
       </div>
       <div id='truckTypeOtherWrap'>
-        <label for='truckTypeOther'>איזו משאית (כתוב ידנית)</label>
+        <label for='truckTypeOther'>איזה סוג הובלה (כתוב ידנית)</label>
         <input id='truckTypeOther' type='text'>
-      </div>
-
-      <label for='crane'>משאית מנוף במשקלים</label>
-      <select id='crane'>
-        <option value=''></option>
-        <option>40</option>
-        <option>60</option>
-        <option>100</option>
-        <option>165</option>
-        <option>185</option>
-        <option>205</option>
-        <option>265</option>
-        <option value='__other__'>אחר</option>
-      </select>
-      <div id='craneOtherWrap'>
-        <label for='craneOther'>איזה מנוף (כתוב ידנית)</label>
-        <input id='craneOther' type='text'>
       </div>
 
       <label for='craneNumber'>מספר מנוף</label>
@@ -315,13 +305,20 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 19</span>
+  <span id='verLabel'>גרסה 20</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
 <script>
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz-M3g-ArOY6U4k23ZriOWKc4gY-p7h9X1EKaJ4jGcBZZqpZBDXmJdKPfhykw5QKzwM/exec';
-var F = ['date','site','workType','contractor','client','truckType','truckQty','crane','craneNumber','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','notes'];
+var F = ['date','site','workType','contractor','client','truckType','truckQty','craneNumber','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','notes'];
+function typeLabel(r){
+  var t = String(r.truckType || '').trim();
+  if (t === '6 מטר') { t = 'משאית 6 מטר'; }
+  var c = String(r.crane || '').trim();
+  if (/^[0-9]+$/.test(c)) { c = 'מנוף ' + c + ' טון'; }
+  return (t && c) ? (t + ' + ' + c) : (t || c);
+}
 function el(id){ return document.getElementById(id); }
 
 var toastTimer = null;
@@ -354,9 +351,7 @@ el('beneficiary').addEventListener('change', function(){
 el('truckType').addEventListener('change', function(){
   el('truckTypeOtherWrap').style.display = (this.value === '__other__') ? 'block' : 'none';
 });
-el('crane').addEventListener('change', function(){
-  el('craneOtherWrap').style.display = (this.value === '__other__') ? 'block' : 'none';
-});
+
 function show(kind, text){
   var m = el('msg'); m.className = kind; m.textContent = text;
   m.scrollIntoView({behavior:'smooth', block:'center'});
@@ -438,7 +433,7 @@ el('f').addEventListener('submit', function(){
   var b = el('beneficiary').value;
   p.beneficiary = (b === '__other__') ? el('beneficiaryOther').value.trim() : b;
   if (p.truckType === '__other__') { p.truckType = el('truckTypeOther').value.trim(); }
-  if (p.crane === '__other__') { p.crane = el('craneOther').value.trim(); }
+  p.crane = '';
   if (!p.date) { show('err', 'חסר תאריך.'); return; }
   if (!p.site) { show('err', 'חסר שם אתר.'); return; }
   var btn = el('send'); btn.disabled = true; btn.textContent = 'שולח...';
@@ -460,7 +455,6 @@ el('f').addEventListener('submit', function(){
       el('delayFields').style.display = 'none';
       el('benOther').style.display = 'none';
       el('truckTypeOtherWrap').style.display = 'none';
-      el('craneOtherWrap').style.display = 'none';
       pickedFiles = []; renderFiles();
       if (res.filesOk === false) {
         show('ok', 'ההובלה נרשמה, אבל שמירת הקבצים נכשלה. אפשר להוסיף אותם ידנית לגיליון.');
@@ -678,9 +672,8 @@ function renderHauls(){
     line('סוג עבודה', r.workType);
     line('קבלן מבצע', r.contractor);
     line('לקוח', r.client);
-    line('סוג משאית', r.truckType);
+    line('סוג ההובלה', typeLabel(r));
     line('כמות משאיות', r.truckQty);
-    line('מנוף', r.crane);
     line('מספר מנוף', r.craneNumber);
     line('העמסה יום לפני?', r.loadDayBefore);
     line('מסלול', (r.origin || '') + (r.origin && r.destination ? ' ← ' : '') + (r.destination || ''));
@@ -814,9 +807,8 @@ function buildEditForm(r, det){
   txt('workType', 'סוג עבודה', 'text', r.workType);
   txt('contractor', 'קבלן מבצע', 'text', r.contractor);
   txt('client', 'לקוח', 'text', r.client);
-  selOther('truckType', 'סוג משאית', ['', '10 מטר', 'פלטה', '6 מטר'], r.truckType, 'איזו משאית (כתוב ידנית)');
+  selOther('truckType', 'סוג ההובלה', ['','פלטה','משאית 6 מטר','10 מטר','מנוף 40 טון','מנוף 60 טון','מנוף 100 טון','מנוף 165 טון','מנוף 185 טון','מנוף 205 טון','מנוף 265 טון'], typeLabel(r), 'איזה סוג הובלה (כתוב ידנית)');
   txt('truckQty', 'כמות משאיות', 'text', r.truckQty || '');
-  selOther('crane', 'משאית מנוף במשקלים', ['', '40', '60', '100', '165', '185', '205', '265'], r.crane ? String(r.crane) : '', 'איזה מנוף (כתוב ידנית)');
   txt('craneNumber', 'מספר מנוף', 'text', r.craneNumber);
   sel('loadDayBefore', 'העמסה יום לפני?', ['', 'כן', 'לא'], r.loadDayBefore);
   txt('origin', 'נקודת מוצא', 'text', r.origin);
@@ -854,10 +846,10 @@ function buildEditForm(r, det){
 
 function saveHaulEdit(r, inputs){
   var p = { action: 'update', pin: sumPin, rowNum: r.rowNum };
-  var ids = ['date','site','workType','contractor','client','truckType','truckQty','crane','craneNumber','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','beneficiary','notes'];
+  var ids = ['date','site','workType','contractor','client','truckType','truckQty','craneNumber','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','beneficiary','notes'];
   ids.forEach(function(id){ p[id] = inputs[id] ? String(inputs[id].value).trim() : ''; });
   if (p.truckType === '__other__') { p.truckType = String(inputs.truckTypeOther.value).trim(); }
-  if (p.crane === '__other__') { p.crane = String(inputs.craneOther.value).trim(); }
+  p.crane = '';
   if (p.beneficiary === '__other__') { p.beneficiary = String(inputs.beneficiaryOther.value).trim(); }
   if (!p.date) { el('sumMsg').textContent = 'חסר תאריך.'; return; }
   if (!p.site) { el('sumMsg').textContent = 'חסר שם אתר.'; return; }
@@ -922,7 +914,7 @@ function dailyLines(){
   (sumData.todayRows || []).forEach(function(r){
     var parts = [r.site];
     if (r.contractor) parts.push(r.contractor);
-    if (r.truckType) parts.push(r.truckType);
+    if (typeLabel(r)) parts.push(typeLabel(r));
     if (r.status) parts.push(r.status);
     lines.push('• ' + parts.join(' | '));
   });
@@ -1081,7 +1073,7 @@ function makeDailyImage(info, cb){
       x.font = '400 26px Arial'; x.fillStyle = '#222';
       var parts = [String(r.site || '')];
       if (r.contractor) parts.push(String(r.contractor));
-      if (r.truckType) parts.push(String(r.truckType));
+      if (typeLabel(r)) parts.push(typeLabel(r));
       var line = parts.join(' | ');
       x.textAlign = 'right';
       x.fillText(line, W - 40, y);
@@ -1101,7 +1093,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '19';
+var APP_VERSION = '20';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
