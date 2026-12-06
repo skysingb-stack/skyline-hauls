@@ -41,9 +41,9 @@
   select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%230E7490' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 14px center; padding-left: 38px; }
   .row2 { display: flex; gap: 10px; }
   .row2 > div { flex: 1; }
-  #delayFields, #benOther, #truckTypeOtherWrap, #websiteWrap { display: none; }
+  #delayFields, #benOther, #truckTypeOtherWrap, #loadOtherWrap, #websiteWrap { display: none; }
   #delayFields { background: #e8f4f8; border: 1.5px dashed #67a9bd; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
-  #benOther, #truckTypeOtherWrap { background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
+  #benOther, #truckTypeOtherWrap, #loadOtherWrap { background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   input::file-selector-button { background: #0E7490; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 700; margin-left: 12px; font-family: inherit; }
   button { width: 100%; min-height: 62px; margin-top: 20px; font-size: 22px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #0891B2, #0E7490); border: none; border-radius: 16px; box-shadow: 0 4px 14px rgba(14,116,144,.42); transition: transform .06s, box-shadow .15s; }
   button:active { transform: scale(.985); }
@@ -161,7 +161,12 @@
         <option value=''></option>
         <option>כן</option>
         <option>לא</option>
+        <option value='__other__'>אחר</option>
       </select>
+      <div id='loadOtherWrap'>
+        <label for='loadDayBeforeOther'>העמסה יום לפני (כתוב ידנית, אפשר גם נקודת מוצא)</label>
+        <input id='loadDayBeforeOther' type='text'>
+      </div>
     </div>
 
     <div class='sec'>
@@ -301,7 +306,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 22</span>
+  <span id='verLabel'>גרסה 23</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -348,6 +353,9 @@ el('hadDelays').addEventListener('change', function(){
 });
 el('beneficiary').addEventListener('change', function(){
   el('benOther').style.display = (this.value === '__other__') ? 'block' : 'none';
+});
+el('loadDayBefore').addEventListener('change', function(){
+  el('loadOtherWrap').style.display = (this.value === '__other__') ? 'block' : 'none';
 });
 el('truckType').addEventListener('change', function(){
   el('truckTypeOtherWrap').style.display = (this.value === '__other__') ? 'block' : 'none';
@@ -435,6 +443,7 @@ el('f').addEventListener('submit', function(){
   p.beneficiary = (b === '__other__') ? el('beneficiaryOther').value.trim() : b;
   if (p.truckType === '__other__') { p.truckType = el('truckTypeOther').value.trim(); }
   p.crane = '';
+  if (p.loadDayBefore === '__other__') { p.loadDayBefore = el('loadDayBeforeOther').value.trim(); }
   if (!p.date) { show('err', 'חסר תאריך.'); return; }
   if (!p.site) { show('err', 'חסר שם אתר.'); return; }
   var btn = el('send'); btn.disabled = true; btn.textContent = 'שולח...';
@@ -456,6 +465,7 @@ el('f').addEventListener('submit', function(){
       el('delayFields').style.display = 'none';
       el('benOther').style.display = 'none';
       el('truckTypeOtherWrap').style.display = 'none';
+      el('loadOtherWrap').style.display = 'none';
       pickedFiles = []; renderFiles();
       if (res.filesOk === false) {
         show('ok', 'ההובלה נרשמה, אבל שמירת הקבצים נכשלה. אפשר להוסיף אותם ידנית לגיליון.');
@@ -805,7 +815,7 @@ function buildEditForm(r, det){
   txt('contractor', 'קבלן מבצע', 'text', r.contractor);
   selOther('truckType', 'סוג ההובלה', ['','פלטה','משאית 6 מטר','10 מטר','מנוף 40 טון','מנוף 60 טון','מנוף 100 טון','מנוף 165 טון','מנוף 185 טון','מנוף 205 טון','מנוף 265 טון'], typeLabel(r), 'איזה סוג הובלה (כתוב ידנית)');
   txt('truckQty', 'כמות משאיות', 'text', r.truckQty || '');
-  sel('loadDayBefore', 'העמסה יום לפני?', ['', 'כן', 'לא'], r.loadDayBefore);
+  selOther('loadDayBefore', 'העמסה יום לפני?', ['', 'כן', 'לא'], r.loadDayBefore, 'העמסה יום לפני (כתוב ידנית, אפשר גם נקודת מוצא)');
   txt('origin', 'נקודת מוצא', 'text', r.origin);
   txt('destination', 'יעד', 'text', r.destination);
   sel('hadDelays', 'היו עיכובים?', ['', 'לא', 'כן'], r.hadDelays);
@@ -845,6 +855,7 @@ function saveHaulEdit(r, inputs){
   ids.forEach(function(id){ p[id] = inputs[id] ? String(inputs[id].value).trim() : ''; });
   if (p.truckType === '__other__') { p.truckType = String(inputs.truckTypeOther.value).trim(); }
   p.crane = '';
+  if (p.loadDayBefore === '__other__') { p.loadDayBefore = String(inputs.loadDayBeforeOther.value).trim(); }
   if (p.beneficiary === '__other__') { p.beneficiary = String(inputs.beneficiaryOther.value).trim(); }
   if (!p.date) { el('sumMsg').textContent = 'חסר תאריך.'; return; }
   if (!p.site) { el('sumMsg').textContent = 'חסר שם אתר.'; return; }
@@ -1088,7 +1099,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '22';
+var APP_VERSION = '23';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
