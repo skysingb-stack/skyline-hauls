@@ -198,23 +198,6 @@
     </div>
 
     <div class='sec'>
-      <h3><span class='ic'>🕒</span>זמנים</h3>
-      <div class='row2'>
-        <div>
-          <label for='departTime'>שעת יציאה</label>
-          <input id='departTime' type='time'>
-        </div>
-        <div>
-          <label for='arriveTime'>שעת הגעה</label>
-          <input id='arriveTime' type='time'>
-        </div>
-      </div>
-
-      <label for='unloadTime'>שעת פריקה</label>
-      <input id='unloadTime' type='time'>
-    </div>
-
-    <div class='sec'>
       <h3><span class='ic'>✅</span>סטטוס ומחלקה</h3>
       <label for='status'>סטטוס הובלה</label>
       <select id='status'>
@@ -306,13 +289,13 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 23</span>
+  <span id='verLabel'>גרסה 24</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
 <script>
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz-M3g-ArOY6U4k23ZriOWKc4gY-p7h9X1EKaJ4jGcBZZqpZBDXmJdKPfhykw5QKzwM/exec';
-var F = ['date','site','contractor','truckType','truckQty','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','notes'];
+var F = ['date','site','contractor','truckType','truckQty','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','status','notes'];
 function siteLabel(r){
   var cn = String(r.craneNumber || '').trim();
   return [String(r.client || '').trim(), String(r.site || '').trim(), cn ? ('מנוף מס\' ' + cn) : ''].filter(function(x){ return x; }).join(' / ');
@@ -822,9 +805,6 @@ function buildEditForm(r, det){
   txt('delayDuration', 'משך העיכוב', 'text', r.delayDuration);
   txt('delayedTruck', 'המשאית שהתעכבה', 'text', r.delayedTruck);
   txt('delaySite', 'אתר העיכוב', 'text', r.delaySite);
-  txt('departTime', 'שעת יציאה', 'time', r.departTime);
-  txt('arriveTime', 'שעת הגעה', 'time', r.arriveTime);
-  txt('unloadTime', 'שעת פריקה', 'time', r.unloadTime);
   sel('status', 'סטטוס הובלה', ['הוזמן', 'הושלם'], r.status || 'הוזמן');
   selOther('beneficiary', 'מחלקה מזמינה', ['','נאות חובב','מחסן ברקן','הנדסה עדיאל','הנדסה ארטיום','הנדסה','תפעול','רכש'], r.dept, 'איזו מחלקה (כתוב ידנית)');
   tarea('notes', 'הערות על ההובלה', r.notes);
@@ -851,9 +831,10 @@ function buildEditForm(r, det){
 
 function saveHaulEdit(r, inputs){
   var p = { action: 'update', pin: sumPin, rowNum: r.rowNum };
-  var ids = ['date','site','contractor','truckType','truckQty','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','beneficiary','notes'];
+  var ids = ['date','site','contractor','truckType','truckQty','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','status','beneficiary','notes'];
   ids.forEach(function(id){ p[id] = inputs[id] ? String(inputs[id].value).trim() : ''; });
   if (p.truckType === '__other__') { p.truckType = String(inputs.truckTypeOther.value).trim(); }
+  p.departTime = String(r.departTime || ''); p.arriveTime = String(r.arriveTime || ''); p.unloadTime = String(r.unloadTime || '');
   p.crane = '';
   if (p.loadDayBefore === '__other__') { p.loadDayBefore = String(inputs.loadDayBeforeOther.value).trim(); }
   if (p.beneficiary === '__other__') { p.beneficiary = String(inputs.beneficiaryOther.value).trim(); }
@@ -1099,7 +1080,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '23';
+var APP_VERSION = '24';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
