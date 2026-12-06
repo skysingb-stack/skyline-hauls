@@ -136,6 +136,7 @@
             <option>פלטה</option>
             <option>משאית 6 מטר</option>
             <option>10 מטר</option>
+            <option>מנוף 18 טון</option>
             <option>מנוף 40 טון</option>
             <option>מנוף 60 טון</option>
             <option>מנוף 100 טון</option>
@@ -323,7 +324,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 28</span>
+  <span id='verLabel'>גרסה 29</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -856,7 +857,7 @@ function buildEditForm(r, det){
   txt('date', 'תאריך', 'date', r.date);
   txt('site', 'אתר / לקוח / מס\' מנוף', 'text', siteLabel(r));
   txt('contractor', 'קבלן מבצע', 'text', r.contractor);
-  selOther('truckType', 'סוג ההובלה', ['','פלטה','משאית 6 מטר','10 מטר','מנוף 40 טון','מנוף 60 טון','מנוף 100 טון','מנוף 165 טון','מנוף 185 טון','מנוף 205 טון','מנוף 265 טון'], typeLabel(r), 'איזה סוג הובלה (כתוב ידנית)');
+  selOther('truckType', 'סוג ההובלה', ['','פלטה','משאית 6 מטר','10 מטר','מנוף 18 טון','מנוף 40 טון','מנוף 60 טון','מנוף 100 טון','מנוף 165 טון','מנוף 185 טון','מנוף 205 טון','מנוף 265 טון'], typeLabel(r), 'איזה סוג הובלה (כתוב ידנית)');
   txt('truckQty', 'כמות משאיות', 'text', r.truckQty || '');
   selOther('loadDayBefore', 'העמסה יום לפני?', ['', 'כן', 'לא'], r.loadDayBefore, 'העמסה יום לפני (כתוב ידנית, אפשר גם נקודת מוצא)');
   var lq = txt('loadQty', 'כמה?', 'number', r.loadQty || '');
@@ -1274,7 +1275,7 @@ el('tomShare').addEventListener('click', function(){
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '28';
+var APP_VERSION = '29';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
