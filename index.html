@@ -225,7 +225,6 @@
       <label for='status'>סטטוס הובלה</label>
       <select id='status'>
         <option>מתוכנן</option>
-        <option selected>הוזמן</option>
         <option>הושלם</option>
       </select>
 
@@ -296,11 +295,11 @@
     <button id='refreshSum' class='ghost' type='button'>רענון</button>
     <div id='sumMsg' class='hint'></div>
     <h2>סיכום יומי</h2>
-    <table id='tblD'><thead><tr><th>תאריך</th><th>סה״כ</th><th>הוזמן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
+    <table id='tblD'><thead><tr><th>תאריך</th><th>סה״כ</th><th>מתוכנן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
     <h2>סיכום שבועי (א׳-שבת)</h2>
-    <table id='tblW'><thead><tr><th>תחילת שבוע</th><th>סה״כ</th><th>הוזמן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
+    <table id='tblW'><thead><tr><th>תחילת שבוע</th><th>סה״כ</th><th>מתוכנן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
     <h2>סיכום חודשי</h2>
-    <table id='tblM'><thead><tr><th>חודש</th><th>סה״כ</th><th>הוזמן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
+    <table id='tblM'><thead><tr><th>חודש</th><th>סה״כ</th><th>מתוכנן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
     <h2>פירוט הובלות</h2>
     <div class='viewTabs'>
       <button id='vtDay' class='on' type='button'>יומי</button>
@@ -324,7 +323,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 27</span>
+  <span id='verLabel'>גרסה 28</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -375,8 +374,7 @@ el('status').addEventListener('change', function(){ statusTouched = true; });
 el('date').addEventListener('change', function(){
   if (statusTouched) { return; }
   var fut = el('date').value > new Date().toLocaleDateString('en-CA');
-  if (fut && el('status').value === 'הוזמן') { el('status').value = 'מתוכנן'; }
-  if (!fut && el('status').value === 'מתוכנן') { el('status').value = 'הוזמן'; }
+  el('status').value = (el('date').value >= new Date().toLocaleDateString('en-CA')) ? 'מתוכנן' : 'הושלם';
 });
 el('hadDelays').addEventListener('change', function(){
   el('delayFields').style.display = (this.value === 'כן') ? 'block' : 'none';
@@ -502,7 +500,7 @@ el('f').addEventListener('submit', function(){
     if (res && res.ok) {
       el('f').reset();
       el('date').value = new Date().toLocaleDateString('en-CA');
-      el('status').value = (el('date').value > new Date().toLocaleDateString('en-CA')) ? 'מתוכנן' : 'הוזמן';
+      el('status').value = 'מתוכנן';
       el('delayFields').style.display = 'none';
       el('benOther').style.display = 'none';
       el('truckTypeOtherWrap').style.display = 'none';
@@ -873,7 +871,7 @@ function buildEditForm(r, det){
   txt('delayDuration', 'משך העיכוב', 'text', r.delayDuration);
   txt('delayedTruck', 'המשאית שהתעכבה', 'text', r.delayedTruck);
   txt('delaySite', 'אתר העיכוב', 'text', r.delaySite);
-  sel('status', 'סטטוס הובלה', ['מתוכנן', 'הוזמן', 'הושלם'], r.status || 'הוזמן');
+  sel('status', 'סטטוס הובלה', ['מתוכנן', 'הושלם'], (r.status === 'הושלם') ? 'הושלם' : 'מתוכנן');
   selOther('beneficiary', 'מחלקה מזמינה', ['','נאות חובב','מחסן ברקן','הנדסה עדיאל','הנדסה ארטיום','הנדסה','תפעול','רכש'], r.dept, 'איזו מחלקה (כתוב ידנית)');
   tarea('notes', 'הערות על ההובלה', r.notes);
   var save = document.createElement('button');
@@ -968,7 +966,7 @@ function dailyLines(){
   var dateStr = p[2] + '/' + p[1] + '/' + p[0];
   var lines = [];
   lines.push('סקיי ליין הובלות — סיכום יומי ' + dateStr);
-  lines.push('סה״כ: ' + b.total + ' | הוזמן: ' + b.ordered + ' | הושלם: ' + b.done + (b.other ? ' | אחר: ' + b.other : ''));
+  lines.push('סה״כ: ' + b.total + ' | מתוכנן: ' + b.ordered + ' | הושלם: ' + b.done + (b.other ? ' | אחר: ' + b.other : ''));
   (sumData.todayRows || []).forEach(function(r){
     var parts = [r.site];
     if (r.contractor) parts.push(r.contractor);
@@ -1024,9 +1022,9 @@ function periodLines(info){
   lines.push('סקיי ליין הובלות — ' + info.title);
   var tot = 0, ord = 0, done = 0, oth = 0;
   info.rows.forEach(function(r){ tot += r.total; ord += r.ordered; done += r.done; oth += r.other; });
-  lines.push('סה״כ: ' + tot + ' | הוזמן: ' + ord + ' | הושלם: ' + done + (oth ? ' | אחר: ' + oth : ''));
+  lines.push('סה״כ: ' + tot + ' | מתוכנן: ' + ord + ' | הושלם: ' + done + (oth ? ' | אחר: ' + oth : ''));
   info.rows.forEach(function(r){
-    lines.push('• ' + r.label + ': ' + r.total + ' (הוזמן ' + r.ordered + ', הושלם ' + r.done + (r.other ? ', אחר ' + r.other : '') + ')');
+    lines.push('• ' + r.label + ': ' + r.total + ' (מתוכנן ' + r.ordered + ', הושלם ' + r.done + (r.other ? ', אחר ' + r.other : '') + ')');
   });
   return lines;
 }
@@ -1064,7 +1062,7 @@ function makeTableImage(info, cb){
   rows.forEach(function(r){ tot += r.total; ord += r.ordered; done += r.done; oth += r.other; });
   var y = 170;
   x.font = '700 32px Arial'; x.fillStyle = '#222';
-  x.fillText('סה״כ: ' + tot + '    הוזמן: ' + ord + '    הושלם: ' + done + (oth ? '    אחר: ' + oth : ''), W - 30, y);
+  x.fillText('סה״כ: ' + tot + '    מתוכנן: ' + ord + '    הושלם: ' + done + (oth ? '    אחר: ' + oth : ''), W - 30, y);
   y += 50;
   x.strokeStyle = '#ddd'; x.beginPath(); x.moveTo(30, y); x.lineTo(W - 30, y); x.stroke();
   y += 40;
@@ -1073,7 +1071,7 @@ function makeTableImage(info, cb){
     x.fillText('אין נתונים עדיין.', W - 30, y + 20);
   } else {
     var cols = [W - 40, W - 320, W - 470, W - 620, W - 770];
-    var heads = [info.col1, 'סה״כ', 'הוזמן', 'הושלם', 'אחר'];
+    var heads = [info.col1, 'סה״כ', 'מתוכנן', 'הושלם', 'אחר'];
     x.font = '700 25px Arial'; x.fillStyle = '#0E7490';
     heads.forEach(function(h, i){
       x.textAlign = (i === 0) ? 'right' : 'center';
@@ -1115,7 +1113,7 @@ function makeDailyImage(info, cb){
   var b = info.counts;
   var y = 170;
   x.font = '700 34px Arial'; x.fillStyle = '#222';
-  x.fillText('סה״כ: ' + b.total + '    הוזמן: ' + b.ordered + '    הושלם: ' + b.done + (b.other ? '    אחר: ' + b.other : ''), W - 30, y);
+  x.fillText('סה״כ: ' + b.total + '    מתוכנן: ' + b.ordered + '    הושלם: ' + b.done + (b.other ? '    אחר: ' + b.other : ''), W - 30, y);
   y += 56;
   x.strokeStyle = '#ddd'; x.beginPath(); x.moveTo(30, y); x.lineTo(W - 30, y); x.stroke();
   y += 34;
@@ -1202,14 +1200,8 @@ function renderTomorrow(){
     if (r.notes) { var e4 = document.createElement('div'); e4.textContent = r.notes; it.appendChild(e4); }
     var chip = document.createElement('span');
     chip.className = 'tomSt' + (r.status === 'מתוכנן' ? ' plan' : (r.status === 'הושלם' ? ' done' : ''));
-    chip.textContent = r.status || 'הוזמן';
+    chip.textContent = (r.status === 'הושלם') ? 'הושלם' : 'מתוכנן';
     it.appendChild(chip);
-    if (r.status === 'מתוכנן') {
-      var ok = document.createElement('button');
-      ok.type = 'button'; ok.className = 'tomOk'; ok.textContent = '✅ הוזמן';
-      ok.addEventListener('click', function(){ setRowStatus(r, 'הוזמן', ok); });
-      it.appendChild(ok);
-    }
     box.appendChild(it);
   });
 }
@@ -1282,7 +1274,7 @@ el('tomShare').addEventListener('click', function(){
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '27';
+var APP_VERSION = '28';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
