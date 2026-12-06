@@ -117,17 +117,12 @@
       <label for='date'>תאריך <span class='req'>*</span></label>
       <input id='date' type='date' required>
 
-      <label for='site'>אתר <span class='req'>*</span></label>
-      <input id='site' type='text' required>
-
-      <label for='workType'>סוג עבודה</label>
-      <input id='workType' type='text'>
+      <label for='site'>אתר / לקוח / מס' מנוף <span class='req'>*</span></label>
+      <input id='site' type='text' required placeholder='לדוגמה: אתר / לקוח / מנוף 12'>
 
       <label for='contractor'>קבלן מבצע</label>
       <input id='contractor' type='text'>
 
-      <label for='client'>לקוח</label>
-      <input id='client' type='text'>
     </div>
 
     <div class='sec'>
@@ -160,8 +155,6 @@
         <input id='truckTypeOther' type='text'>
       </div>
 
-      <label for='craneNumber'>מספר מנוף</label>
-      <input id='craneNumber' type='text'>
 
       <label for='loadDayBefore'>העמסה יום לפני?</label>
       <select id='loadDayBefore'>
@@ -308,19 +301,24 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 21</span>
+  <span id='verLabel'>גרסה 22</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
 <script>
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz-M3g-ArOY6U4k23ZriOWKc4gY-p7h9X1EKaJ4jGcBZZqpZBDXmJdKPfhykw5QKzwM/exec';
-var F = ['date','site','workType','contractor','client','truckType','truckQty','craneNumber','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','notes'];
+var F = ['date','site','contractor','truckType','truckQty','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','notes'];
+function siteLabel(r){
+  var cn = String(r.craneNumber || '').trim();
+  return [String(r.client || '').trim(), String(r.site || '').trim(), cn ? ('מנוף מס\' ' + cn) : ''].filter(function(x){ return x; }).join(' / ');
+}
 function typeLabel(r){
   var t = String(r.truckType || '').trim();
   if (t === '6 מטר') { t = 'משאית 6 מטר'; }
   var c = String(r.crane || '').trim();
   if (/^[0-9]+$/.test(c)) { c = 'מנוף ' + c + ' טון'; }
-  return (t && c) ? (t + ' + ' + c) : (t || c);
+  var w = String(r.workType || '').trim();
+  return [t, c, w].filter(function(x){ return x; }).join(' + ');
 }
 function el(id){ return document.getElementById(id); }
 
@@ -672,12 +670,9 @@ function renderHauls(){
       d.textContent = label + ': ' + value;
       det.appendChild(d);
     }
-    line('סוג עבודה', r.workType);
     line('קבלן מבצע', r.contractor);
-    line('לקוח', r.client);
     line('סוג ההובלה', typeLabel(r));
     line('כמות משאיות', r.truckQty);
-    line('מספר מנוף', r.craneNumber);
     line('העמסה יום לפני?', r.loadDayBefore);
     line('מסלול', (r.origin || '') + (r.origin && r.destination ? ' ← ' : '') + (r.destination || ''));
     var times = [];
@@ -806,13 +801,10 @@ function buildEditForm(r, det){
     });
   }
   txt('date', 'תאריך', 'date', r.date);
-  txt('site', 'אתר', 'text', r.site);
-  txt('workType', 'סוג עבודה', 'text', r.workType);
+  txt('site', 'אתר / לקוח / מס\' מנוף', 'text', siteLabel(r));
   txt('contractor', 'קבלן מבצע', 'text', r.contractor);
-  txt('client', 'לקוח', 'text', r.client);
   selOther('truckType', 'סוג ההובלה', ['','פלטה','משאית 6 מטר','10 מטר','מנוף 40 טון','מנוף 60 טון','מנוף 100 טון','מנוף 165 טון','מנוף 185 טון','מנוף 205 טון','מנוף 265 טון'], typeLabel(r), 'איזה סוג הובלה (כתוב ידנית)');
   txt('truckQty', 'כמות משאיות', 'text', r.truckQty || '');
-  txt('craneNumber', 'מספר מנוף', 'text', r.craneNumber);
   sel('loadDayBefore', 'העמסה יום לפני?', ['', 'כן', 'לא'], r.loadDayBefore);
   txt('origin', 'נקודת מוצא', 'text', r.origin);
   txt('destination', 'יעד', 'text', r.destination);
@@ -849,7 +841,7 @@ function buildEditForm(r, det){
 
 function saveHaulEdit(r, inputs){
   var p = { action: 'update', pin: sumPin, rowNum: r.rowNum };
-  var ids = ['date','site','workType','contractor','client','truckType','truckQty','craneNumber','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','beneficiary','notes'];
+  var ids = ['date','site','contractor','truckType','truckQty','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','departTime','arriveTime','unloadTime','status','beneficiary','notes'];
   ids.forEach(function(id){ p[id] = inputs[id] ? String(inputs[id].value).trim() : ''; });
   if (p.truckType === '__other__') { p.truckType = String(inputs.truckTypeOther.value).trim(); }
   p.crane = '';
@@ -1096,7 +1088,7 @@ function makeDailyImage(info, cb){
 }
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '21';
+var APP_VERSION = '22';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
