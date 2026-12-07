@@ -303,7 +303,8 @@
     <table id='tblM'><thead><tr><th>חודש</th><th>סה״כ</th><th>מתוכנן</th><th>הושלם</th><th>אחר</th></tr></thead><tbody></tbody></table>
     <h2>פירוט הובלות</h2>
     <div class='viewTabs'>
-      <button id='vtDay' class='on' type='button'>יומי</button>
+      <button id='vtDay' class='on' type='button'>היום</button>
+      <button id='vtTom' type='button'>מחר</button>
       <button id='vtWeek' type='button'>שבועי</button>
       <button id='vtMonth' type='button'>חודשי</button>
     </div>
@@ -324,7 +325,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 29</span>
+  <span id='verLabel'>גרסה 30</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -595,11 +596,13 @@ function setView(v){
   selected = {};
   updateDelBtn();
   el('vtDay').className = (v === 'day') ? 'on' : '';
+  el('vtTom').className = (v === 'tom') ? 'on' : '';
   el('vtWeek').className = (v === 'week') ? 'on' : '';
   el('vtMonth').className = (v === 'month') ? 'on' : '';
   renderHauls();
 }
 el('vtDay').addEventListener('click', function(){ setView('day'); });
+el('vtTom').addEventListener('click', function(){ setView('tom'); });
 el('vtWeek').addEventListener('click', function(){ setView('week'); });
 el('vtMonth').addEventListener('click', function(){ setView('month'); });
 
@@ -612,6 +615,11 @@ function viewRows(){
   var t = sumData.today;
   if (sumView === 'day') {
     return rows.filter(function(r){ return r.date === t; });
+  }
+  if (sumView === 'tom') {
+    var tp = String(t).split('-');
+    var tm = isoOf(new Date(Number(tp[0]), Number(tp[1]) - 1, Number(tp[2]) + 1));
+    return rows.filter(function(r){ return r.date === tm; });
   }
   if (sumView === 'week') {
     var d = new Date();
@@ -1275,7 +1283,7 @@ el('tomShare').addEventListener('click', function(){
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '29';
+var APP_VERSION = '30';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
