@@ -1,4 +1,4 @@
-var CACHE = 'skyline-hauls-v32';
+var CACHE = 'skyline-hauls-v34';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function(e){
