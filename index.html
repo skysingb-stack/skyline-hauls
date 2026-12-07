@@ -49,6 +49,8 @@
   .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .thumbs a img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1.5px solid #d5dee2; display: block; }
   .thumbs a.doc { display: flex; align-items: center; background: #f1f5f6; border: 1.5px solid #d5dee2; border-radius: 10px; padding: 8px 12px; font-size: 14px; color: #0E7490; font-weight: 600; text-decoration: none; }
+  #micBtn.on { background: #b3261e; animation: micPulse 1.2s infinite; }
+  @keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(179,38,30,.35); } 70% { box-shadow: 0 0 0 14px rgba(179,38,30,0); } 100% { box-shadow: 0 0 0 0 rgba(179,38,30,0); } }
   #delayFields { background: #e8f4f8; border: 1.5px dashed #67a9bd; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   #benOther, #truckTypeOtherWrap, #loadOtherWrap { background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   input::file-selector-button { background: #0E7490; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 700; margin-left: 12px; font-family: inherit; }
@@ -116,6 +118,12 @@
 
 <main id='viewForm'>
   <form id='f' onsubmit='return false;'>
+    <div class='sec' id='voiceSec' style='display:none;'>
+      <h3><span class='ic'>🎤</span>רישום קולי</h3>
+      <button id='micBtn' type='button'>🎤 לחץ ודבר</button>
+      <div class='hint'>לדוגמה: "אתר סייבר שוהם, קבלן נתיבים, סוג פלטה ומנוף שישים טון, מוצא נאות חובב, יעד שוהם, מחר, הערות חומר דחוף"</div>
+      <div id='voiceText' class='hint' style='display:none;'></div>
+    </div>
     <div id='websiteWrap' aria-hidden='true'>
       <label for='website'>אתר אינטרנט</label>
       <input id='website' type='text' tabindex='-1' autocomplete='off'>
@@ -306,7 +314,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 35</span>
+  <span id='verLabel'>גרסה 36</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -409,6 +417,156 @@ function typeValue(box, otherInput){
   return v.join(' + ');
 }
 typeChips(el('truckTypeChips'), '', el('truckTypeOtherWrap'), el('truckTypeOther'));
+
+/* ---------- voice entry ---------- */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var rec = null;
+var recOn = false;
+var finalText = '';
+var HNUM = [['מאתיים שישים וחמש',265],['מאתיים וחמש',205],['מאה שמונים וחמש',185],['מאה שישים וחמש',165],['מאה',100],['שישים',60],['ארבעים',40],['שמונה עשרה',18]];
+var QTYW = {'אחת':1,'אחד':1,'שתיים':2,'שניים':2,'שלוש':3,'ארבע':4,'חמש':5,'שש':6,'שבע':7,'שמונה':8,'תשע':9,'עשר':10};
+function heQty(s){
+  var m = String(s).match(/\d+/);
+  if (m) { return m[0]; }
+  for (var w in QTYW) { if (s.indexOf(w) !== -1) { return String(QTYW[w]); } }
+  return '';
+}
+function voiceTypes(seg){
+  var found = [];
+  var t = ' ' + String(seg || '') + ' ';
+  if (t.indexOf('פלטה') !== -1) { found.push('פלטה'); }
+  if (/6 מטר|שישה מטר/.test(t)) { found.push('משאית 6 מטר'); }
+  if (/10 מטר|עשרה מטר/.test(t)) { found.push('10 מטר'); }
+  if (t.indexOf('מנוף') !== -1) {
+    var ton = 0;
+    var dm = t.match(/(\d{2,3})\s*טון?/) || t.match(/מנוף\s*(\d{2,3})/);
+    if (dm) { ton = Number(dm[1]); }
+    if (!ton) { for (var i = 0; i < HNUM.length; i++) { if (t.indexOf(HNUM[i][0]) !== -1) { ton = HNUM[i][1]; break; } } }
+    if (ton) { found.push('מנוף ' + ton + ' טון'); } else { found.push('מנוף'); }
+  }
+  return found;
+}
+function fillVoiceForm(text){
+  var t = String(text || '').trim();
+  if (!t) { return; }
+  var KW = [['אתר','site'],['לקוח','site'],['קבלן','contractor'],['סוג','type'],['מוצא','origin'],['יעד','destination'],['תאריך','date'],['סטטוס','status'],['הערות','notes'],['הערה','notes'],['כמות','qty'],['העמסה','load'],['מחלקה','dept']];
+  var marks = [];
+  KW.forEach(function(k){
+    var re = new RegExp('(?:^|[\\s,.])' + k[0] + '\\s', 'g');
+    var m;
+    while ((m = re.exec(t))) { marks.push({ i: m.index + m[0].length, start: m.index, f: k[1] }); }
+  });
+  marks.sort(function(a, b){ return a.start - b.start; });
+  var segs = {};
+  marks.forEach(function(mk, ix){
+    var end = (ix + 1 < marks.length) ? marks[ix + 1].start : t.length;
+    var val = t.slice(mk.i, end).replace(/[,.;\s]+$/, '').trim();
+    if (!segs[mk.f]) { segs[mk.f] = val; }
+  });
+  if (segs.site) { el('site').value = segs.site; }
+  if (segs.contractor) { el('contractor').value = segs.contractor; }
+  if (segs.origin) { el('origin').value = segs.origin; }
+  if (segs.destination) { el('destination').value = segs.destination; }
+  var types = voiceTypes(segs.type);
+  if (!types.length) { types = voiceTypes(t); }
+  var known = types.filter(function(x){ return TYPE_OPTS.indexOf(x) !== -1; });
+  var other = types.filter(function(x){ return TYPE_OPTS.indexOf(x) === -1; });
+  if (segs.type && !types.length) { other.push(segs.type); }
+  if (known.length || other.length) {
+    typeChips(el('truckTypeChips'), known.join(' + '), el('truckTypeOtherWrap'), el('truckTypeOther'));
+    if (other.length) {
+      el('truckTypeOther').value = other.join(' + ');
+      el('truckTypeOtherWrap').style.display = 'block';
+      var ocb = el('truckTypeChips').querySelector('input[value="__other__"]');
+      if (ocb && !ocb.checked) { ocb.click(); }
+    }
+  }
+  var dIso = '';
+  var todayIso = new Date().toLocaleDateString('en-CA');
+  function shift(days){ var d = new Date(); d.setDate(d.getDate() + days); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  var dseg = segs.date || '';
+  if (dseg.indexOf('אתמול') !== -1) { dIso = shift(-1); }
+  else if (dseg.indexOf('מחר') !== -1 || (!segs.date && t.indexOf('מחר') !== -1)) { dIso = shift(1); }
+  else if (dseg.indexOf('היום') !== -1) { dIso = todayIso; }
+  else {
+    var dm2 = dseg.match(/(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?/);
+    if (dm2) {
+      var yy = dm2[3] ? Number(dm2[3]) : new Date().getFullYear();
+      if (yy < 100) { yy += 2000; }
+      dIso = yy + '-' + String(Number(dm2[2])).padStart(2, '0') + '-' + String(Number(dm2[1])).padStart(2, '0');
+    }
+  }
+  if (dIso) { el('date').value = dIso; }
+  var st = '';
+  if (segs.status) { st = (segs.status.indexOf('הושלם') !== -1) ? 'הושלם' : 'מתוכנן'; }
+  else if (t.indexOf('הושלם') !== -1) { st = 'הושלם'; }
+  else if (dIso && dIso < todayIso) { st = 'הושלם'; }
+  if (st) { el('status').value = st; statusTouched = true; }
+  if (segs.qty) { var q = heQty(segs.qty); if (q) { el('truckQty').value = q; } }
+  if (segs.load) {
+    if (segs.load.indexOf('לא') !== -1) { el('loadDayBefore').value = 'לא'; }
+    else { el('loadDayBefore').value = 'כן'; }
+    var lq = heQty(segs.load);
+    if (lq) { el('loadQty').value = lq; }
+    el('loadDayBefore').dispatchEvent(new Event('change'));
+  }
+  if (segs.dept) {
+    var bsel = el('beneficiary');
+    var opts = Array.prototype.map.call(bsel.options, function(o){ return o.textContent; });
+    var hit = opts.filter(function(o){ return o && segs.dept.indexOf(o) !== -1; })[0];
+    if (hit) { bsel.value = hit; el('benOther').style.display = 'none'; }
+    else { bsel.value = '__other__'; el('beneficiaryOther').value = segs.dept; el('benOther').style.display = 'block'; }
+  }
+  if (segs.notes) { el('notes').value = segs.notes; }
+}
+if (SR) {
+  el('voiceSec').style.display = 'block';
+  rec = new SR();
+  rec.lang = 'he-IL';
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.onresult = function(e){
+    var interim = '';
+    for (var i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) { finalText += e.results[i][0].transcript + ' '; }
+      else { interim += e.results[i][0].transcript; }
+    }
+    el('voiceText').style.display = 'block';
+    el('voiceText').textContent = 'שמעתי: ' + finalText + interim;
+  };
+  rec.onend = function(){
+    recOn = false;
+    el('micBtn').className = '';
+    el('micBtn').textContent = '🎤 לחץ ודבר';
+    var said = finalText.trim();
+    finalText = '';
+    if (said) {
+      fillVoiceForm(said);
+      toast('הטופס מולא מהקול — בדוק ולחץ שליחה ✅');
+      window.scrollTo(0, 0);
+    }
+  };
+  rec.onerror = function(ev){
+    recOn = false;
+    el('micBtn').className = '';
+    el('micBtn').textContent = '🎤 לחץ ודבר';
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+      el('voiceText').style.display = 'block';
+      el('voiceText').textContent = 'צריך לאשר מיקרופון בדפדפן כדי להקליט.';
+    }
+  };
+  el('micBtn').addEventListener('click', function(){
+    if (recOn) { try { rec.stop(); } catch (e) {} return; }
+    finalText = '';
+    el('voiceText').style.display = 'none';
+    try {
+      rec.start();
+      recOn = true;
+      el('micBtn').className = 'on';
+      el('micBtn').textContent = '⏹ מקשיב... לחץ לסיום';
+    } catch (e) {}
+  });
+}
 
 function show(kind, text){
   var m = el('msg'); m.className = kind; m.textContent = text;
@@ -1376,7 +1534,7 @@ el('tomShare').addEventListener('click', function(){
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '35';
+var APP_VERSION = '36';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
