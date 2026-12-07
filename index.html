@@ -326,7 +326,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 31</span>
+  <span id='verLabel'>גרסה 32</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -1162,7 +1162,7 @@ function makeDailyImage(info, cb){
 
 /* ---------- tomorrow plan ---------- */
 var tomStyle = document.createElement('style');
-tomStyle.textContent = '.tomItem{background:#fff;border:1px solid #dfe6ea;border-radius:14px;padding:12px 14px;margin-top:12px}.tomItem b{display:block;font-size:17px;margin-bottom:4px}.tomItem div{font-size:15px;color:#333;margin-top:2px}.tomItem .tomSt{display:inline-block;width:auto;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;background:#e8f4f8;color:#0E7490;margin-top:8px}.tomItem .tomSt.plan{background:#fff4e0;color:#b45309}.tomItem .tomSt.done{background:#e3f4e3;color:#1b7a1b}.tomItem button.tomOk{width:auto;min-width:0;height:auto;min-height:0;display:inline-block;white-space:nowrap;margin:8px 8px 0 0;padding:6px 16px;font-size:15px;border-radius:999px;box-shadow:none}';
+tomStyle.textContent = '.tomItem{background:#fff;border:1px solid #dfe6ea;border-radius:14px;padding:12px 14px;margin-top:12px}.tomItem b{display:block;font-size:17px;margin-bottom:4px}.tomItem div{font-size:15px;color:#333;margin-top:2px}.tomItem .tomSt{display:inline-block;width:auto;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;background:#e8f4f8;color:#0E7490;margin-top:8px}.tomItem .tomSt.plan{background:#fff4e0;color:#b45309}.tomItem .tomSt.done{background:#e3f4e3;color:#1b7a1b}.tomItem button.tomOk{width:auto;min-width:0;height:auto;min-height:0;display:inline-block;white-space:nowrap;margin:8px 8px 0 0;padding:6px 16px;font-size:15px;border-radius:999px;box-shadow:none}.tomItem .tomAct{display:flex;gap:8px;margin-top:10px}.tomItem .tomAct button{width:auto;min-width:0;margin:0;flex:none;font-size:14px;font-weight:700;border:none;border-radius:20px;padding:6px 16px;min-height:36px;box-shadow:none;cursor:pointer}.tomItem .tomAct .tEd{color:#0E7490;background:#e8f4f8}.tomItem .tomAct .tDel{color:#b3261e;background:#fbe9e7}.tomItem .tomAct .tDel.armed{background:#b3261e;color:#fff}.tomItem .hdet{padding:0;border-top:none}';
 document.head.appendChild(tomStyle);
 var planOff = 1;
 function planFor(){ return planOff ? 'למחר' : 'להיום'; }
@@ -1221,6 +1221,31 @@ function renderTomorrow(){
     chip.className = 'tomSt' + (r.status === 'מתוכנן' ? ' plan' : (r.status === 'הושלם' ? ' done' : ''));
     chip.textContent = (r.status === 'הושלם') ? 'הושלם' : 'מתוכנן';
     it.appendChild(chip);
+    var act = document.createElement('div');
+    act.className = 'tomAct';
+    var det = document.createElement('div');
+    det.className = 'hdet';
+    det.style.display = 'none';
+    var bE = document.createElement('button');
+    bE.type = 'button'; bE.className = 'tEd'; bE.textContent = '✏️ עריכה';
+    bE.addEventListener('click', function(){ buildEditForm(r, det); });
+    var bD = document.createElement('button');
+    bD.type = 'button'; bD.className = 'tDel'; bD.textContent = '🗑 מחיקה';
+    var dTimer = null;
+    bD.addEventListener('click', function(){
+      if (bD.className.indexOf('armed') === -1) {
+        bD.className = 'tDel armed';
+        bD.textContent = 'אישור מחיקה לצמיתות?';
+        dTimer = setTimeout(function(){ bD.className = 'tDel'; bD.textContent = '🗑 מחיקה'; }, 4000);
+        return;
+      }
+      clearTimeout(dTimer);
+      doDelete([r.rowNum]);
+    });
+    act.appendChild(bE);
+    act.appendChild(bD);
+    it.appendChild(act);
+    it.appendChild(det);
     box.appendChild(it);
   });
 }
@@ -1293,7 +1318,7 @@ el('tomShare').addEventListener('click', function(){
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '31';
+var APP_VERSION = '32';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
