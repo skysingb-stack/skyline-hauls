@@ -308,6 +308,7 @@
 <script>
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz-M3g-ArOY6U4k23ZriOWKc4gY-p7h9X1EKaJ4jGcBZZqpZBDXmJdKPfhykw5QKzwM/exec';
 var F = ['date','site','contractor','truckType','truckQty','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','status','notes'];
+function fmtLoad(r){ var q = Number(r.loadQty) || 0; if (q > 0) { return 'כמה הוזמן יום לפני: ' + q; } if (r.loadDayBefore === 'לא') { return 'כמה הוזמן יום לפני: 0'; } if (r.loadDayBefore) { return 'העמסה יום לפני: ' + r.loadDayBefore; } return ''; }
 function siteLabel(r){
   var cn = String(r.craneNumber || '').trim();
   return [String(r.client || '').trim(), String(r.site || '').trim(), cn ? ('מנוף מס\' ' + cn) : ''].filter(function(x){ return x; }).join(' / ');
@@ -888,7 +889,8 @@ function renderHauls(){
     line('קבלן מבצע', r.contractor);
     line('סוג ההובלה', typeLabel(r));
     line('כמות משאיות', r.truckQty);
-    line('העמסה יום לפני?', r.loadDayBefore ? (r.loadDayBefore + (r.loadQty ? ' (' + r.loadQty + ')' : '')) : '');
+    var ld = fmtLoad(r);
+    if (ld) { var ldDiv = document.createElement('div'); ldDiv.textContent = ld; det.appendChild(ldDiv); }
     line('מסלול', (r.origin || '') + (r.origin && r.destination ? ' ← ' : '') + (r.destination || ''));
     var times = [];
     if (r.departTime) { times.push('יציאה ' + r.departTime); }
@@ -1403,7 +1405,8 @@ function renderTomorrow(){
     if (r.origin || r.destination) { var e2 = document.createElement('div'); e2.textContent = (r.origin || '') + ' ← ' + (r.destination || ''); it.appendChild(e2); }
     var d3 = [];
     if (r.dept) { d3.push('מחלקה: ' + r.dept); }
-    if (r.loadDayBefore) { d3.push('העמסה יום לפני: ' + r.loadDayBefore + (r.loadQty ? ' (' + r.loadQty + ')' : '')); }
+    var ld2 = fmtLoad(r);
+    if (ld2) { d3.push(ld2); }
     if (d3.length) { var e3 = document.createElement('div'); e3.textContent = d3.join(' | '); it.appendChild(e3); }
     if (r.notes) { var e4 = document.createElement('div'); e4.textContent = r.notes; it.appendChild(e4); }
     renderFilesRow(it, r.files);
