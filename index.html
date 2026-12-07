@@ -102,6 +102,7 @@
 <div id='toast'></div>
 <nav>
   <button id='tabForm' class='on' type='button'>רישום הובלה</button>
+  <button id='tabDay' type='button'>היום</button>
   <button id='tabTom' type='button'>מחר</button>
   <button id='tabSum' type='button'>סיכום</button>
 </nav>
@@ -315,7 +316,7 @@
 
 <main id='viewTom' style='display:none;'>
   <div class='sec'>
-    <h3><span class='ic'>📅</span>מחר <span id='tomDate'></span></h3>
+    <h3><span class='ic'>📅</span><span id='planTitle'>מחר</span> <span id='tomDate'></span></h3>
     <div id='tomMsg' class='hint'></div>
     <button id='tomNew' type='button'>➕ תכנון הובלה למחר</button>
     <button id='tomShare' class='ghost' type='button'>📤 שיתוף תוכנית מחר</button>
@@ -325,7 +326,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 30</span>
+  <span id='verLabel'>גרסה 31</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -358,15 +359,17 @@ function toast(t){
 el('tabForm').addEventListener('click', function(){ showTab('form'); });
 el('tabSum').addEventListener('click', function(){ showTab('sum'); });
 el('tabTom').addEventListener('click', function(){ showTab('tom'); });
+el('tabDay').addEventListener('click', function(){ showTab('day'); });
 function showTab(t){
   el('tabForm').className = (t === 'form') ? 'on' : '';
   el('tabTom').className = (t === 'tom') ? 'on' : '';
+  el('tabDay').className = (t === 'day') ? 'on' : '';
   el('tabSum').className = (t === 'sum') ? 'on' : '';
   el('viewForm').style.display = (t === 'form') ? 'block' : 'none';
-  el('viewTom').style.display = (t === 'tom') ? 'block' : 'none';
+  el('viewTom').style.display = (t === 'tom' || t === 'day') ? 'block' : 'none';
   el('viewSum').style.display = (t === 'sum') ? 'block' : 'none';
   if (t === 'sum') { initSummary(); }
-  if (t === 'tom') { renderTomorrow(); if (!sumData && sumPin) { loadSummary(); } }
+  if (t === 'tom' || t === 'day') { planOff = (t === 'day') ? 0 : 1; applyPlanTexts(); renderTomorrow(); if (!sumData && sumPin) { loadSummary(); } }
 }
 
 /* ---------- form ---------- */
@@ -1161,11 +1164,18 @@ function makeDailyImage(info, cb){
 var tomStyle = document.createElement('style');
 tomStyle.textContent = '.tomItem{background:#fff;border:1px solid #dfe6ea;border-radius:14px;padding:12px 14px;margin-top:12px}.tomItem b{display:block;font-size:17px;margin-bottom:4px}.tomItem div{font-size:15px;color:#333;margin-top:2px}.tomItem .tomSt{display:inline-block;width:auto;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;background:#e8f4f8;color:#0E7490;margin-top:8px}.tomItem .tomSt.plan{background:#fff4e0;color:#b45309}.tomItem .tomSt.done{background:#e3f4e3;color:#1b7a1b}.tomItem button.tomOk{width:auto;min-width:0;height:auto;min-height:0;display:inline-block;white-space:nowrap;margin:8px 8px 0 0;padding:6px 16px;font-size:15px;border-radius:999px;box-shadow:none}';
 document.head.appendChild(tomStyle);
+var planOff = 1;
+function planFor(){ return planOff ? 'למחר' : 'להיום'; }
+function applyPlanTexts(){
+  el('planTitle').textContent = planOff ? 'מחר' : 'היום';
+  el('tomNew').textContent = planOff ? '➕ תכנון הובלה למחר' : '➕ הובלה חדשה להיום';
+  el('tomShare').textContent = planOff ? '📤 שיתוף תוכנית מחר' : '📤 שיתוף תוכנית היום';
+}
 function fmtIso(i){ var p = String(i).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 function tomIso(){
   var base = sumData ? sumData.today : new Date().toLocaleDateString('en-CA');
   var p = base.split('-');
-  return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + planOff)).toISOString().slice(0, 10);
 }
 function tomRows(){
   var t = tomIso();
@@ -1189,7 +1199,7 @@ function renderTomorrow(){
   }
   var rows = tomRows();
   var planned = rows.filter(function(r){ return r.status === 'מתוכנן'; }).length;
-  el('tomMsg').textContent = rows.length ? ('סה״כ ' + rows.length + ' הובלות למחר, מתוכננות: ' + planned) : 'עדיין אין הובלות למחר.';
+  el('tomMsg').textContent = rows.length ? ('סה״כ ' + rows.length + ' הובלות ' + planFor() + ', מתוכננות: ' + planned) : 'עדיין אין הובלות ' + planFor() + '.';
   rows.forEach(function(r){
     var it = document.createElement('div');
     it.className = 'tomItem';
@@ -1235,9 +1245,9 @@ el('tomNew').addEventListener('click', function(){
 });
 function tomLines(){
   var t = tomIso();
-  var lines = ['סקיי ליין הובלות — תוכנית למחר ' + fmtIso(t)];
+  var lines = ['סקיי ליין הובלות — תוכנית ' + planFor() + ' ' + fmtIso(t)];
   var rows = tomRows();
-  if (!rows.length) { lines.push('אין הובלות מתוכננות למחר.'); }
+  if (!rows.length) { lines.push('אין הובלות מתוכננות ' + planFor() + '.'); }
   rows.forEach(function(r){ var parts = tomLine(r); if (r.status) { parts.push(r.status); } lines.push('• ' + parts.join(' | ')); });
   return lines;
 }
@@ -1252,9 +1262,9 @@ function makeTomImage(cb){
   x.fillStyle = '#0E7490'; x.fillRect(0, 0, W, 110);
   x.fillStyle = '#fff'; x.direction = 'rtl'; x.textAlign = 'right';
   x.font = '700 40px Arial'; x.fillText('סקיי ליין הובלות', W - 30, 50);
-  x.font = '600 30px Arial'; x.fillText('תוכנית למחר ' + fmtIso(tomIso()), W - 30, 92);
+  x.font = '600 30px Arial'; x.fillText('תוכנית ' + planFor() + ' ' + fmtIso(tomIso()), W - 30, 92);
   var y = 150;
-  if (!rows.length) { x.font = '400 28px Arial'; x.fillStyle = '#555'; x.fillText('אין הובלות מתוכננות למחר.', W - 30, y + 40); }
+  if (!rows.length) { x.font = '400 28px Arial'; x.fillStyle = '#555'; x.fillText('אין הובלות מתוכננות ' + planFor() + '.', W - 30, y + 40); }
   rows.forEach(function(r){
     y += 14;
     x.textAlign = 'right'; x.fillStyle = '#222'; x.font = '700 28px Arial';
@@ -1278,12 +1288,12 @@ el('tomShare').addEventListener('click', function(){
   el('tomMsg').textContent = 'מכין לשיתוף...';
   makeTomImage(function(blob){
     el('tomMsg').textContent = '';
-    shareBlob(blob, 'תוכנית-מחר-' + tomIso(), 'תוכנית למחר ' + fmtIso(tomIso()), lines);
+    shareBlob(blob, 'תוכנית-' + (planOff ? 'מחר' : 'היום') + '-' + tomIso(), 'תוכנית ' + planFor() + ' ' + fmtIso(tomIso()), lines);
   });
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '30';
+var APP_VERSION = '31';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
