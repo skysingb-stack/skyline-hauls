@@ -46,6 +46,9 @@
   .chips label { display: flex; align-items: center; gap: 6px; background: #f1f5f6; border: 1.5px solid #d5dee2; border-radius: 999px; padding: 8px 14px; font-size: 15px; cursor: pointer; margin: 0; }
   .chips input { width: auto; min-height: 0; margin: 0; }
   .chips label.on { background: #e8f4f8; border-color: #0E7490; color: #0E7490; font-weight: 700; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .thumbs a img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1.5px solid #d5dee2; display: block; }
+  .thumbs a.doc { display: flex; align-items: center; background: #f1f5f6; border: 1.5px solid #d5dee2; border-radius: 10px; padding: 8px 12px; font-size: 14px; color: #0E7490; font-weight: 600; text-decoration: none; }
   #delayFields { background: #e8f4f8; border: 1.5px dashed #67a9bd; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   #benOther, #truckTypeOtherWrap, #loadOtherWrap { background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   input::file-selector-button { background: #0E7490; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 700; margin-left: 12px; font-family: inherit; }
@@ -284,6 +287,7 @@
       <button id='vtTom' type='button'>מחר</button>
       <button id='vtWeek' type='button'>שבועי</button>
       <button id='vtMonth' type='button'>חודשי</button>
+      <button id='vtAll' type='button'>קודמות</button>
     </div>
     <div id='haulList'></div>
     <button id='delBtn' class='danger' type='button' style='display:none;'>🗑 מחיקה</button>
@@ -302,7 +306,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 34</span>
+  <span id='verLabel'>גרסה 35</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -603,12 +607,14 @@ function setView(v){
   el('vtTom').className = (v === 'tom') ? 'on' : '';
   el('vtWeek').className = (v === 'week') ? 'on' : '';
   el('vtMonth').className = (v === 'month') ? 'on' : '';
+  el('vtAll').className = (v === 'all') ? 'on' : '';
   renderHauls();
 }
 el('vtDay').addEventListener('click', function(){ setView('day'); });
 el('vtTom').addEventListener('click', function(){ setView('tom'); });
 el('vtWeek').addEventListener('click', function(){ setView('week'); });
 el('vtMonth').addEventListener('click', function(){ setView('month'); });
+el('vtAll').addEventListener('click', function(){ setView('all'); });
 
 function isoOf(d){
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -617,6 +623,13 @@ function isoOf(d){
 function viewRows(){
   var rows = sumData.rows || [];
   var t = sumData.today;
+  if (sumView === 'all') {
+    return rows.slice().sort(function(a, b){
+      if (String(b.date) < String(a.date)) { return -1; }
+      if (String(b.date) > String(a.date)) { return 1; }
+      return b.rowNum - a.rowNum;
+    });
+  }
   if (sumView === 'day') {
     return rows.filter(function(r){ return r.date === t; });
   }
@@ -748,19 +761,7 @@ function renderHauls(){
     line('זמנים', times.join(' | '));
     line('מחלקה', r.dept);
     line('הערות', r.notes);
-    var files = String(r.files || '').split(/\s+/).filter(function(u){ return u.indexOf('http') === 0; });
-    if (files.length) {
-      var fd = document.createElement('div');
-      fd.appendChild(document.createTextNode('קבצים: '));
-      files.forEach(function(u, i){
-        if (i) { fd.appendChild(document.createTextNode(' · ')); }
-        var a = document.createElement('a');
-        a.href = u; a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = 'קובץ ' + (i + 1);
-        fd.appendChild(a);
-      });
-      det.appendChild(fd);
-    }
+    renderFilesRow(det, r.files);
     var editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.className = 'ghost';
@@ -1191,6 +1192,42 @@ function applyPlanTexts(){
   el('tomNew').textContent = planOff ? '➕ תכנון הובלה למחר' : '➕ הובלה חדשה להיום';
   el('tomShare').textContent = planOff ? '📤 שיתוף תוכנית מחר' : '📤 שיתוף תוכנית היום';
 }
+function driveId(u){
+  var m = String(u).match(/[?&]id=([-\w]{10,})/);
+  if (!m) { m = String(u).match(/\/d\/([-\w]{10,})/); }
+  return m ? m[1] : '';
+}
+function isImageUrl(u){
+  var l = String(u).toLowerCase();
+  return /\.(png|jpe?g|gif|webp|heic|bmp)(\?|$)/.test(l) || l.indexOf('drive.google.com') !== -1 || l.indexOf('googleusercontent.com') !== -1;
+}
+function thumbUrl(u){
+  var id = driveId(u);
+  if (id) { return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w400'; }
+  return u;
+}
+function renderFilesRow(parent, filesStr){
+  var files = String(filesStr || '').split(/\s+/).filter(function(u){ return u.indexOf('http') === 0; });
+  if (!files.length) { return; }
+  var row = document.createElement('div');
+  row.className = 'thumbs';
+  files.forEach(function(u, i){
+    var a = document.createElement('a');
+    a.href = u; a.target = '_blank'; a.rel = 'noopener';
+    if (isImageUrl(u)) {
+      var im = document.createElement('img');
+      im.src = thumbUrl(u);
+      im.alt = 'תמונה ' + (i + 1);
+      im.loading = 'lazy';
+      a.appendChild(im);
+    } else {
+      a.className = 'doc';
+      a.textContent = 'קובץ ' + (i + 1);
+    }
+    row.appendChild(a);
+  });
+  parent.appendChild(row);
+}
 function fmtIso(i){ var p = String(i).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 function tomIso(){
   var base = sumData ? sumData.today : new Date().toLocaleDateString('en-CA');
@@ -1237,6 +1274,7 @@ function renderTomorrow(){
     if (r.loadDayBefore) { d3.push('העמסה יום לפני: ' + r.loadDayBefore + (r.loadQty ? ' (' + r.loadQty + ')' : '')); }
     if (d3.length) { var e3 = document.createElement('div'); e3.textContent = d3.join(' | '); it.appendChild(e3); }
     if (r.notes) { var e4 = document.createElement('div'); e4.textContent = r.notes; it.appendChild(e4); }
+    renderFilesRow(it, r.files);
     var chip = document.createElement('span');
     chip.className = 'tomSt' + (r.status === 'מתוכנן' ? ' plan' : (r.status === 'הושלם' ? ' done' : ''));
     chip.textContent = (r.status === 'הושלם') ? 'הושלם' : 'מתוכנן';
@@ -1338,7 +1376,7 @@ el('tomShare').addEventListener('click', function(){
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '34';
+var APP_VERSION = '35';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
