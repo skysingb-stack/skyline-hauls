@@ -41,7 +41,7 @@
   select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%230E7490' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 14px center; padding-left: 38px; }
   .row2 { display: flex; gap: 10px; }
   .row2 > div { flex: 1; }
-  #delayFields, #benOther, #truckTypeOtherWrap, #loadOtherWrap, #loadQtyWrap, #websiteWrap { display: none; }
+  #delayFields, #benOther, #truckTypeOtherWrap, #websiteWrap { display: none; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chips label { display: flex; align-items: center; gap: 6px; background: #f1f5f6; border: 1.5px solid #d5dee2; border-radius: 999px; padding: 8px 14px; font-size: 15px; cursor: pointer; margin: 0; }
   .chips input { width: auto; min-height: 0; margin: 0; }
@@ -52,7 +52,7 @@
   #micBtn.on { background: #b3261e; animation: micPulse 1.2s infinite; }
   @keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(179,38,30,.35); } 70% { box-shadow: 0 0 0 14px rgba(179,38,30,0); } 100% { box-shadow: 0 0 0 0 rgba(179,38,30,0); } }
   #delayFields { background: #e8f4f8; border: 1.5px dashed #67a9bd; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
-  #benOther, #truckTypeOtherWrap, #loadOtherWrap { background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
+  #benOther, #truckTypeOtherWrap { background: #e8f4f8; border: 1.5px dashed #9cc6d5; border-radius: 13px; padding: 2px 12px 14px; margin-top: 10px; }
   input::file-selector-button { background: #0E7490; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 700; margin-left: 12px; font-family: inherit; }
   button { width: 100%; min-height: 62px; margin-top: 20px; font-size: 22px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #0891B2, #0E7490); border: none; border-radius: 16px; box-shadow: 0 4px 14px rgba(14,116,144,.42); transition: transform .06s, box-shadow .15s; }
   button:active { transform: scale(.985); }
@@ -160,21 +160,8 @@
       </div>
 
 
-      <label for='loadDayBefore'>העמסה יום לפני?</label>
-      <select id='loadDayBefore'>
-        <option value=''></option>
-        <option>כן</option>
-        <option>לא</option>
-        <option value='__other__'>אחר</option>
-      </select>
-      <div id='loadOtherWrap'>
-        <label for='loadDayBeforeOther'>העמסה יום לפני (כתוב ידנית, אפשר גם נקודת מוצא)</label>
-        <input id='loadDayBeforeOther' type='text'>
-      </div>
-      <div id='loadQtyWrap'>
-        <label for='loadQty'>כמה?</label>
-        <input id='loadQty' type='number' inputmode='numeric' min='0'>
-      </div>
+      <label for='loadQty'>כמה הוזמן יום לפני?</label>
+      <input id='loadQty' type='number' inputmode='numeric' min='0'>
     </div>
 
     <div class='sec'>
@@ -314,7 +301,7 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 36</span>
+  <span id='verLabel'>גרסה 37</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
@@ -374,12 +361,6 @@ el('hadDelays').addEventListener('change', function(){
 });
 el('beneficiary').addEventListener('change', function(){
   el('benOther').style.display = (this.value === '__other__') ? 'block' : 'none';
-});
-el('loadDayBefore').addEventListener('change', function(){
-  el('loadOtherWrap').style.display = (this.value === '__other__') ? 'block' : 'none';
-});
-el('loadDayBefore').addEventListener('change', function(){
-  el('loadQtyWrap').style.display = (this.value === 'כן') ? 'block' : 'none';
 });
 var TYPE_OPTS = ['פלטה','משאית 6 מטר','10 מטר','מנוף 18 טון','מנוף 40 טון','מנוף 60 טון','מנוף 100 טון','מנוף 165 טון','מנוף 185 טון','מנוף 205 טון','מנוף 265 טון'];
 function typeChips(box, current, otherWrap, otherInput){
@@ -504,11 +485,9 @@ function fillVoiceForm(text){
   if (st) { el('status').value = st; statusTouched = true; }
   if (segs.qty) { var q = heQty(segs.qty); if (q) { el('truckQty').value = q; } }
   if (segs.load) {
-    if (segs.load.indexOf('לא') !== -1) { el('loadDayBefore').value = 'לא'; }
-    else { el('loadDayBefore').value = 'כן'; }
     var lq = heQty(segs.load);
-    if (lq) { el('loadQty').value = lq; }
-    el('loadDayBefore').dispatchEvent(new Event('change'));
+    if (segs.load.indexOf('לא') !== -1) { el('loadQty').value = '0'; }
+    else if (lq) { el('loadQty').value = lq; }
   }
   if (segs.dept) {
     var bsel = el('beneficiary');
@@ -650,8 +629,9 @@ el('f').addEventListener('submit', function(){
   p.beneficiary = (b === '__other__') ? el('beneficiaryOther').value.trim() : b;
   p.truckType = typeValue(el('truckTypeChips'), el('truckTypeOther'));
   p.crane = '';
-  if (p.loadDayBefore === '__other__') { p.loadDayBefore = el('loadDayBeforeOther').value.trim(); }
-  p.loadQty = (p.loadDayBefore === 'כן') ? el('loadQty').value.trim() : '';
+  var vq = el('loadQty').value.trim();
+  p.loadQty = (Number(vq) > 0) ? String(Number(vq)) : '';
+  p.loadDayBefore = (Number(vq) > 0) ? 'כן' : 'לא';
   if (!p.date) { show('err', 'חסר תאריך.'); return; }
   if (!p.site) { show('err', 'חסר שם אתר.'); return; }
   var btn = el('send'); btn.disabled = true; btn.textContent = 'שולח...';
@@ -674,8 +654,6 @@ el('f').addEventListener('submit', function(){
       el('benOther').style.display = 'none';
       el('truckTypeOtherWrap').style.display = 'none';
       typeChips(el('truckTypeChips'), '', el('truckTypeOtherWrap'), el('truckTypeOther'));
-      el('loadOtherWrap').style.display = 'none';
-      el('loadQtyWrap').style.display = 'none';
       pickedFiles = []; renderFiles();
       if (res.filesOk === false) {
         show('ok', 'ההובלה נרשמה, אבל שמירת הקבצים נכשלה. אפשר להוסיף אותם ידנית לגיליון.');
@@ -1051,13 +1029,8 @@ function buildEditForm(r, det){
     typeChips(box, typeLabel(r), ow, oi);
   })();
   txt('truckQty', 'כמות משאיות', 'text', r.truckQty || '');
-  selOther('loadDayBefore', 'העמסה יום לפני?', ['', 'כן', 'לא'], r.loadDayBefore, 'העמסה יום לפני (כתוב ידנית, אפשר גם נקודת מוצא)');
-  var lq = txt('loadQty', 'כמה?', 'number', r.loadQty || '');
+  var lq = txt('loadQty', 'כמה הוזמן יום לפני?', 'number', r.loadQty || '');
   lq.inputMode = 'numeric';
-  var lqLabel = lq.previousSibling;
-  function lqToggle(){ var on = inputs.loadDayBefore.value === 'כן'; lq.style.display = on ? '' : 'none'; lqLabel.style.display = on ? '' : 'none'; }
-  lqToggle();
-  inputs.loadDayBefore.addEventListener('change', lqToggle);
   txt('origin', 'נקודת מוצא (אפשר לכתוב חופשי)', 'text', r.origin);
   txt('destination', 'יעד (אפשר לכתוב חופשי)', 'text', r.destination);
   sel('hadDelays', 'היו עיכובים?', ['', 'לא', 'כן'], r.hadDelays);
@@ -1095,8 +1068,9 @@ function saveHaulEdit(r, inputs){
   p.truckType = typeValue(inputs.truckTypeChips, inputs.truckTypeOther);
   p.departTime = String(r.departTime || ''); p.arriveTime = String(r.arriveTime || ''); p.unloadTime = String(r.unloadTime || '');
   p.crane = '';
-  if (p.loadDayBefore === '__other__') { p.loadDayBefore = String(inputs.loadDayBeforeOther.value).trim(); }
-  if (p.loadDayBefore !== 'כן') { p.loadQty = ''; }
+  var eq = Number(inputs.loadQty.value) || 0;
+  p.loadQty = eq > 0 ? String(eq) : '';
+  p.loadDayBefore = eq > 0 ? 'כן' : 'לא';
   if (p.beneficiary === '__other__') { p.beneficiary = String(inputs.beneficiaryOther.value).trim(); }
   if (!p.date) { el('sumMsg').textContent = 'חסר תאריך.'; return; }
   if (!p.site) { el('sumMsg').textContent = 'חסר שם אתר.'; return; }
@@ -1534,7 +1508,7 @@ el('tomShare').addEventListener('click', function(){
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '36';
+var APP_VERSION = '37';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
