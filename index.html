@@ -150,8 +150,12 @@
           <div id='truckTypeChips' class='chips'></div>
         </div>
         <div>
-          <label for='truckQty'>כמות משאיות</label>
+          <label for='truckQty'>כמות צפויה</label>
           <input id='truckQty' type='text'>
+        </div>
+        <div>
+          <label for='actualQty'>כמות בפועל</label>
+          <input id='actualQty' type='number' inputmode='numeric' min='0'>
         </div>
       </div>
       <div id='truckTypeOtherWrap'>
@@ -301,13 +305,13 @@
 </main>
 
 <footer id='appFoot'>
-  <span id='verLabel'>גרסה 37</span>
+  <span id='verLabel'>גרסה 38</span>
   <button id='updBtn' type='button'>🔄 בדיקת עדכונים</button>
 </footer>
 
 <script>
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz-M3g-ArOY6U4k23ZriOWKc4gY-p7h9X1EKaJ4jGcBZZqpZBDXmJdKPfhykw5QKzwM/exec';
-var F = ['date','site','contractor','truckType','truckQty','loadDayBefore','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','status','notes'];
+var F = ['date','site','contractor','truckType','truckQty','actualQty','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','status','notes'];
 function fmtLoad(r){ var q = Number(r.loadQty) || 0; if (q > 0) { return 'כמה הוזמן יום לפני: ' + q; } if (r.loadDayBefore === 'לא') { return 'כמה הוזמן יום לפני: 0'; } if (r.loadDayBefore) { return 'העמסה יום לפני: ' + r.loadDayBefore; } return ''; }
 function siteLabel(r){
   var cn = String(r.craneNumber || '').trim();
@@ -632,7 +636,6 @@ el('f').addEventListener('submit', function(){
   p.crane = '';
   var vq = el('loadQty').value.trim();
   p.loadQty = (Number(vq) > 0) ? String(Number(vq)) : '';
-  p.loadDayBefore = (Number(vq) > 0) ? 'כן' : 'לא';
   if (!p.date) { show('err', 'חסר תאריך.'); return; }
   if (!p.site) { show('err', 'חסר שם אתר.'); return; }
   var btn = el('send'); btn.disabled = true; btn.textContent = 'שולח...';
@@ -888,7 +891,8 @@ function renderHauls(){
     }
     line('קבלן מבצע', r.contractor);
     line('סוג ההובלה', typeLabel(r));
-    line('כמות משאיות', r.truckQty);
+    line('כמות צפויה', r.truckQty);
+    line('כמות בפועל', r.actualQty);
     var ld = fmtLoad(r);
     if (ld) { var ldDiv = document.createElement('div'); ldDiv.textContent = ld; det.appendChild(ldDiv); }
     line('מסלול', (r.origin || '') + (r.origin && r.destination ? ' ← ' : '') + (r.destination || ''));
@@ -1030,7 +1034,8 @@ function buildEditForm(r, det){
     det.appendChild(ow);
     typeChips(box, typeLabel(r), ow, oi);
   })();
-  txt('truckQty', 'כמות משאיות', 'text', r.truckQty || '');
+  txt('truckQty', 'כמות צפויה', 'text', r.truckQty || '');
+  txt('actualQty', 'כמות בפועל', 'number', r.actualQty || '');
   var lq = txt('loadQty', 'כמה הוזמן יום לפני?', 'number', r.loadQty || '');
   lq.inputMode = 'numeric';
   txt('origin', 'נקודת מוצא (אפשר לכתוב חופשי)', 'text', r.origin);
@@ -1065,14 +1070,13 @@ function buildEditForm(r, det){
 
 function saveHaulEdit(r, inputs){
   var p = { action: 'update', pin: sumPin, rowNum: r.rowNum };
-  var ids = ['date','site','contractor','truckType','truckQty','loadDayBefore','loadQty','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','status','beneficiary','notes'];
+  var ids = ['date','site','contractor','truckType','truckQty','actualQty','loadQty','origin','destination','hadDelays','delayDuration','delayedTruck','delaySite','status','beneficiary','notes'];
   ids.forEach(function(id){ p[id] = inputs[id] ? String(inputs[id].value).trim() : ''; });
   p.truckType = typeValue(inputs.truckTypeChips, inputs.truckTypeOther);
   p.departTime = String(r.departTime || ''); p.arriveTime = String(r.arriveTime || ''); p.unloadTime = String(r.unloadTime || '');
   p.crane = '';
   var eq = Number(inputs.loadQty.value) || 0;
   p.loadQty = eq > 0 ? String(eq) : '';
-  p.loadDayBefore = eq > 0 ? 'כן' : 'לא';
   if (p.beneficiary === '__other__') { p.beneficiary = String(inputs.beneficiaryOther.value).trim(); }
   if (!p.date) { el('sumMsg').textContent = 'חסר תאריך.'; return; }
   if (!p.site) { el('sumMsg').textContent = 'חסר שם אתר.'; return; }
@@ -1400,7 +1404,8 @@ function renderTomorrow(){
     var d1 = [];
     if (r.contractor) { d1.push(r.contractor); }
     if (typeLabel(r)) { d1.push(typeLabel(r)); }
-    if (r.truckQty) { d1.push('כמות: ' + r.truckQty); }
+    if (r.truckQty) { d1.push('צפויה: ' + r.truckQty); }
+    if (r.actualQty) { d1.push('בפועל: ' + r.actualQty); }
     if (d1.length) { var e1 = document.createElement('div'); e1.textContent = d1.join(' | '); it.appendChild(e1); }
     if (r.origin || r.destination) { var e2 = document.createElement('div'); e2.textContent = (r.origin || '') + ' ← ' + (r.destination || ''); it.appendChild(e2); }
     var d3 = [];
@@ -1511,7 +1516,7 @@ el('tomShare').addEventListener('click', function(){
 });
 
 /* ---- app version + update mechanism ---- */
-var APP_VERSION = '37';
+var APP_VERSION = '38';
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   var swReloaded = false;
